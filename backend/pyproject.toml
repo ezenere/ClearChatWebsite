@@ -9,6 +9,9 @@ description = "ClearChat — servidor de sincronização zero-knowledge (FastAPI
 requires-python = ">=3.12"
 dependencies = [
   "fastapi>=0.115",
+  # opentelemetry-api 1.46.0 (2026-12-04) quebra a telemetria nativa do FastAPI 0.165 em toda request
+  # (TypeError em _logs.get_logger: o provedor padrão mudou de módulo e o FastAPI o toma por configurado)
+  "opentelemetry-api<1.46",
   "uvicorn[standard]>=0.30",
   "sqlalchemy[asyncio]>=2.0.30",
   "asyncpg>=0.29",
