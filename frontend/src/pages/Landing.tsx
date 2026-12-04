@@ -8,11 +8,15 @@ import {
   Bot,
   Boxes,
   Brain,
+  CalendarClock,
   Check,
   Cloud,
+  CloudSun,
   Cpu,
   Download,
   Eye,
+  FolderOpen,
+  Gauge,
   Globe,
   HandMetal,
   KeyRound,
@@ -21,6 +25,7 @@ import {
   Mic,
   MousePointer2,
   PhoneOff,
+  Plug,
   Server,
   ShieldCheck,
   Smartphone,
@@ -61,6 +66,11 @@ import shotDictation from '../assets/screenshots/composer-ditado.webp'
 import shotVoiceSettings from '../assets/screenshots/voz-configuracoes.webp'
 import shotGpu from '../assets/screenshots/modelos-locais-gpu.webp'
 import shotPersona from '../assets/screenshots/personas.webp'
+import shotConnectors from '../assets/screenshots/conectores.webp'
+import shotFile from '../assets/screenshots/arquivo.webp'
+import shotChatConfig from '../assets/screenshots/configuracoes-chat.webp'
+import shotPersonaPages from '../assets/screenshots/persona-paginas.webp'
+import shotSubscription from '../assets/screenshots/assinatura.webp'
 
 function GithubIcon({ className }: { className?: string }) {
   return (
@@ -77,6 +87,10 @@ const STACK = [
   'OpenRouter',
   'Anthropic',
   'OpenAI-compatible',
+  'Claude Code',
+  'ChatGPT',
+  'Antigravity',
+  'MCP',
   'ElevenLabs',
   'Groq',
   'Kokoro',
@@ -86,18 +100,21 @@ const STACK = [
   'Qwen3-TTS',
   'VibeVoice',
   'faster-whisper',
+  'Silero VAD',
   'Agent Skills',
   'DuckDuckGo',
   'Brave',
   'Exa',
-  'Tavily'
+  'Tavily',
+  'Open-Meteo',
+  'Google Maps'
 ]
 
 const VOICE: { icon: ReactNode; title: string; text: string }[] = [
   {
     icon: <Mic className="size-4" />,
     title: 'Chamada e ditado',
-    text: 'Ligue de dentro de qualquer chat, ou dite no campo de mensagem e veja o texto surgir enquanto fala.'
+    text: 'Ligue de dentro de qualquer chat ou dite no campo de mensagem. A detecção de voz por modelo (Silero) não confunde ruído com fala.'
   },
   {
     icon: <AudioLines className="size-4" />,
@@ -126,11 +143,29 @@ const VOICE: { icon: ReactNode; title: string; text: string }[] = [
   }
 ]
 
+const ENGINES: { name: string; how: string; text: string }[] = [
+  {
+    name: 'Claude Code',
+    how: 'CLI `claude`',
+    text: 'Pelo Claude Code instalado no computador, com o plano do Claude que você já assina.'
+  },
+  {
+    name: 'ChatGPT',
+    how: 'Sign in with ChatGPT',
+    text: 'Entre com a sua conta no navegador e use os modelos do seu plano, sem chave de API.'
+  },
+  {
+    name: 'Antigravity',
+    how: 'CLI `agy`',
+    text: 'Pelo Antigravity instalado no computador, com a sua conta do Google.'
+  }
+]
+
 const FEATURES: { icon: ReactNode; title: string; text: string; wide?: boolean }[] = [
   {
     icon: <Sparkles className="size-5" />,
     title: 'Qualquer provedor',
-    text: 'OpenAI-compatible, OpenRouter e Anthropic nativa. Parâmetros que o modelo não aceita somem do painel e não vão na request.',
+    text: 'OpenAI-compatible, OpenRouter e Anthropic nativa — ou a assinatura que você já tem. Parâmetros que o modelo não aceita somem das configurações e não vão na request.',
     wide: true
   },
   {
@@ -160,6 +195,26 @@ const FEATURES: { icon: ReactNode; title: string; text: string; wide?: boolean }
     wide: true
   },
   {
+    icon: <Plug className="size-5" />,
+    title: 'Conectores MCP',
+    text: 'Servidores locais (stdio) ou remotos com login OAuth, importados do Claude Desktop e ligados por persona.'
+  },
+  {
+    icon: <CalendarClock className="size-5" />,
+    title: 'Agendamentos',
+    text: 'Lembretes e tools num horário, daqui a pouco ou a cada X minutos — o agente agenda, você aprova.'
+  },
+  {
+    icon: <CloudSun className="size-5" />,
+    title: 'Tempo e lugares',
+    text: 'Previsão do tempo sem chave (Open-Meteo) ou pelo Google, e lugares próximos pelo Google Maps.'
+  },
+  {
+    icon: <FolderOpen className="size-5" />,
+    title: 'Arquivos ao lado',
+    text: 'O agente apresenta markdown, imagens, vídeos e PDFs num painel ao lado. `@` menciona arquivos e pastas.'
+  },
+  {
     icon: <UserRound className="size-5" />,
     title: 'Personas',
     text: 'Prompt, modelo, memórias e voz por persona. Troque de especialista em um clique.'
@@ -181,7 +236,12 @@ const FEATURES: { icon: ReactNode; title: string; text: string; wide?: boolean }
   }
 ]
 
-const SHOTS: { src: string; title: string; text: string; group: 'Voz' | 'Agente' }[] = [
+const SHOTS: {
+  src: string
+  title: string
+  text: string
+  group: 'Voz' | 'Agente' | 'Configurações'
+}[] = [
   {
     src: shotCall,
     group: 'Voz',
@@ -216,7 +276,7 @@ const SHOTS: { src: string; title: string; text: string; group: 'Voz' | 'Agente'
     src: shotChat,
     group: 'Agente',
     title: 'Chat com agente',
-    text: 'Shell aguardando aprovação, comando a comando.'
+    text: 'Shell aguardando aprovação, sub-comando a sub-comando.'
   },
   {
     src: shotQueue,
@@ -231,16 +291,40 @@ const SHOTS: { src: string; title: string; text: string; group: 'Voz' | 'Agente'
     text: 'O agente pergunta com opções, ícones e imagens — sempre há "Outro".'
   },
   {
-    src: shotLists,
+    src: shotFile,
     group: 'Agente',
-    title: 'Whitelist e blacklist',
-    text: 'Teste um comando e veja o veredito de cada sub-comando de `a && b | c`.'
+    title: 'Arquivos ao lado do chat',
+    text: 'Relatórios, imagens e PDFs que o agente apresenta abrem no painel, ao lado da conversa.'
+  },
+  {
+    src: shotConnectors,
+    group: 'Agente',
+    title: 'Conectores MCP',
+    text: 'Tools de um servidor MCP no chat — e o formulário quando o conector pede dados.'
   },
   {
     src: shotMemory,
     group: 'Agente',
     title: 'Memória',
-    text: 'Ferramentas de busca e gravação no chat e o painel de coleções.'
+    text: 'Busca, leitura e gravação de memórias direto no chat, por coleção.'
+  },
+  {
+    src: shotChatConfig,
+    group: 'Configurações',
+    title: 'Configurações do chat',
+    text: 'Modelo, chat, tools, memória e voz em páginas — o principal na frente, o detalhe um clique abaixo.'
+  },
+  {
+    src: shotPersonaPages,
+    group: 'Configurações',
+    title: 'Personas',
+    text: 'Os mesmos campos do chat, com um resumo de cada página.'
+  },
+  {
+    src: shotLists,
+    group: 'Configurações',
+    title: 'Whitelist e blacklist',
+    text: 'Teste um comando e veja o veredito de cada sub-comando de `a && b | c`.'
   }
 ]
 
@@ -577,6 +661,7 @@ export default function Landing() {
 
   const nav = [
     { href: '#voz', label: 'Voz' },
+    { href: '#assinaturas', label: 'Assinaturas' },
     { href: '#recursos', label: 'Recursos' },
     { href: '#sync', label: 'Sincronização' },
     { href: '#download', label: 'Download' },
@@ -697,22 +782,22 @@ export default function Landing() {
         <div className="mx-auto grid w-full max-w-6xl items-end gap-10 lg:grid-cols-[1.08fr_1fr] lg:items-center [&>*]:min-w-0">
           <div className="text-center lg:text-left">
             <a
-              href="#voz"
+              href="#assinaturas"
               className="hero-in group inline-flex items-center gap-2 rounded-full border border-accent/30 bg-bg/60 py-1 pr-3 pl-1 text-[12.5px] text-muted backdrop-blur hover:border-accent/60 hover:text-fg"
             >
               <span className="rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-white">
                 Novo
               </span>
-              Chamadas de voz com o seu agente
+              A sua assinatura do Claude, ChatGPT ou Antigravity
               <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
             </a>
             <h1 className="hero-in mt-6 text-[40px] leading-[1.02] font-semibold tracking-[-0.04em] text-balance [animation-delay:80ms] sm:text-[60px] lg:text-[64px]">
               O chat com IA que <span className="text-shimmer">mostra tudo</span> o que faz.
             </h1>
             <p className="hero-in mx-auto mt-6 max-w-xl text-[16px] leading-relaxed text-muted [animation-delay:160ms] sm:text-[18px] lg:mx-0">
-              Agentes com ferramentas sob a sua aprovação, subagentes, memória, skills — e agora
-              voz: ligue para o seu agente e interrompa quando quiser. Qualquer provedor, ou tudo
-              local. Você vê cada byte que vai para a API.
+              Agentes com ferramentas sob a sua aprovação, subagentes, memória, skills e conectores
+              MCP — e voz: ligue para o seu agente e interrompa quando quiser. Qualquer provedor, a
+              assinatura que você já paga, ou tudo local. Você vê o que vai para o modelo.
             </p>
             <div className="hero-in mt-9 [animation-delay:240ms]">
               <DownloadCta os={os} release={release} downloadUrl={downloadUrl} />
@@ -771,10 +856,67 @@ export default function Landing() {
         </div>
       </Section>
 
+      {/* ---------------- assinaturas ---------------- */}
+      <Section
+        id="assinaturas"
+        index="02"
+        eyebrow="Assinaturas"
+        title={
+          <>
+            Já paga uma assinatura? <span className="text-muted">Use aqui.</span>
+          </>
+        }
+        intro="Claude Code, ChatGPT e Antigravity entram como provedores, com as ferramentas, as aprovações, a memória e a voz do ClearChat. A cota fica à vista no campo de mensagem."
+      >
+        <div className="grid items-center gap-10 lg:grid-cols-[1fr_1.3fr] [&>*]:min-w-0">
+          <div className="space-y-3">
+            {ENGINES.map((e, k) => (
+              <SpotCard
+                key={e.name}
+                data-reveal
+                style={{ transitionDelay: `${k * 70}ms` }}
+                className="rounded-2xl border border-border bg-surface/70 p-5 backdrop-blur"
+              >
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                  <h3 className="text-[15.5px] font-semibold">{e.name}</h3>
+                  <span className="text-[12px] text-subtle">{withCode(e.how)}</span>
+                </div>
+                <p className="mt-1.5 text-[13.5px] leading-relaxed text-muted">{e.text}</p>
+              </SpotCard>
+            ))}
+            <p data-reveal className="px-1 pt-1 text-[12.5px] text-subtle">
+              Os motores rodam no computador onde o CLI está; os outros dispositivos acompanham pelo
+              sync.
+            </p>
+          </div>
+          <figure data-reveal>
+            <div className="overflow-hidden rounded-xl border border-border-strong bg-surface shadow-modal">
+              <img
+                src={shotSubscription}
+                alt="Campo de mensagem com o seletor de modelo e raciocínio aberto, a cota da assinatura em dois anéis e o contexto"
+                width={1540}
+                height={490}
+                loading="lazy"
+                decoding="async"
+                className="block h-auto w-full [mask-image:linear-gradient(to_right,transparent,black_14%)]"
+              />
+            </div>
+            <figcaption className="mt-4 flex gap-3 text-[13.5px] leading-relaxed text-muted">
+              <Gauge className="mt-0.5 size-4 shrink-0 text-accent-strong" />
+              <span>
+                Clique no modelo para trocar de modelo ou de raciocínio sem sair da conversa. Ao
+                lado, a cota: o anel de fora é a sessão e o de dentro, a semana — plano só semanal
+                mostra um anel. A hora da renovação fica na dica.
+              </span>
+            </figcaption>
+          </figure>
+        </div>
+      </Section>
+
       {/* ---------------- recursos / aprovações ---------------- */}
       <Section
         id="recursos"
-        index="02"
+        index="03"
         eyebrow="Agente"
         title="Um agente de verdade, sem perder o controle."
         intro="Tudo o que o modelo faz passa por você: cada ferramenta tem uma política, e cada pedaço de um comando composto é julgado separadamente. Experimente — às vezes é você quem decide."
@@ -835,7 +977,7 @@ export default function Landing() {
                 {f.icon}
               </div>
               <h3 className="mt-4 text-[15px] font-semibold">{f.title}</h3>
-              <p className="mt-1.5 text-[13.5px] leading-relaxed text-muted">{f.text}</p>
+              <p className="mt-1.5 text-[13.5px] leading-relaxed text-muted">{withCode(f.text)}</p>
             </SpotCard>
           ))}
         </div>
@@ -844,7 +986,7 @@ export default function Landing() {
       {/* ---------------- transparência ---------------- */}
       <Section
         id="transparencia"
-        index="03"
+        index="04"
         eyebrow="Transparência"
         title={
           <>
@@ -861,9 +1003,10 @@ export default function Landing() {
       {/* ---------------- galeria ---------------- */}
       <Section
         id="galeria"
-        index="04"
+        index="05"
         eyebrow="Por dentro"
         title="Minimalista por fora. Completo por dentro."
+        intro="Configurações em páginas, com busca: o principal de cada uma na frente, o detalhe um clique abaixo."
         className="section-glow"
       >
         <div className="grid items-start gap-8 lg:grid-cols-[17rem_1fr] [&>*]:min-w-0">
@@ -905,7 +1048,7 @@ export default function Landing() {
               </button>
             ])}
           </div>
-          <div data-reveal>
+          <div data-reveal className="lg:sticky lg:top-24">
             <Tilt>
               <WindowFrame
                 key={shot}
@@ -922,10 +1065,10 @@ export default function Landing() {
       {/* ---------------- sync ---------------- */}
       <Section
         id="sync"
-        index="05"
+        index="06"
         eyebrow="Sincronização"
         title="Seus chats em todos os dispositivos. Legíveis só para você."
-        intro={`Com uma conta em ${name}, conversas, provedores, personas e memórias sincronizam entre os seus computadores — cifrados ponta a ponta antes de sair de cada um. Digite abaixo: a cifragem é real, feita agora no seu navegador.`}
+        intro={`Com uma conta em ${name}, conversas, provedores, personas, memórias e conectores sincronizam entre os seus computadores — cifrados ponta a ponta antes de sair de cada um. Digite abaixo: a cifragem é real, feita agora no seu navegador.`}
       >
         <div data-reveal>
           <CryptoPlayground />
@@ -981,7 +1124,7 @@ export default function Landing() {
       {/* ---------------- download ---------------- */}
       <Section
         id="download"
-        index="06"
+        index="07"
         eyebrow="Download"
         title="Baixe o ClearChat."
         intro="Funciona sozinho, sem conta. A sincronização é opcional e pode ser ligada depois nas configurações."
@@ -993,7 +1136,7 @@ export default function Landing() {
       {/* ---------------- self-host ---------------- */}
       <Section
         id="self-host"
-        index="07"
+        index="08"
         eyebrow="Self-host"
         title="Prefere o seu próprio servidor?"
         intro="O servidor de sync é código aberto e roda em qualquer máquina com Docker — inclusive na sua rede local, com ou sem domínio. No app: Configurações → Conta → Servidor → Self-host."

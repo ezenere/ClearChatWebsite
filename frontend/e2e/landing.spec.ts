@@ -12,9 +12,22 @@ test('landing apresenta o app, downloads da última release e links', async ({ p
     'Memória modular',
     'Skills',
     'Sync ponta a ponta',
-    'Self-host'
+    'Self-host',
+    'Conectores MCP',
+    'Agendamentos',
+    'Tempo e lugares',
+    'Arquivos ao lado'
   ])
     await expect(page.getByRole('heading', { name: t, exact: true })).toBeVisible()
+  // assinaturas: os três motores e o close-up do composer; o selo do hero leva até a seção
+  const subs = page.locator('#assinaturas')
+  for (const n of ['Claude Code', 'ChatGPT', 'Antigravity'])
+    await expect(subs.getByRole('heading', { name: n, exact: true })).toBeVisible()
+  await expect(subs.getByRole('img', { name: /cota da assinatura/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: /assinatura do Claude, ChatGPT/ })).toHaveAttribute(
+    'href',
+    '#assinaturas'
+  )
   const dl = page.locator('#download')
   await expect(dl.getByRole('link', { name: /Instalador/ })).toHaveAttribute(
     'href',
