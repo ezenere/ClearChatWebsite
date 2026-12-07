@@ -149,6 +149,12 @@ export interface MessageMeta {
   synthetic?: boolean
   kind?: string
   model?: string
+  /** Desde 1.21.0 (§4.3.8): nome legível de `model` (só exibição). */
+  modelName?: string
+  /** Desde 1.21.0 (§4.3.8): o provedor que atendeu (só exibição). */
+  providerName?: string
+  /** Resposta cortada pelo usuário (no marcador `kind: 'interrupt-notice'`, desde 1.21.0, sem texto próprio). */
+  interrupted?: boolean
   usage?: { promptTokens?: number; completionTokens?: number; cost?: number }
   /** Desde 1.5.0 (§4.3.8): mensagem de voz (fala da chamada ou ditado) — ver data/voice.ts. */
   voice?: unknown

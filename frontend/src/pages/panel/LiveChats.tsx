@@ -1,24 +1,21 @@
 // Chats só ao vivo de outros dispositivos (SYNC_PROTOCOL.md §23.10): em 1.8.0 o site mostra só a
-// contagem e uma lista simples (título, host, status). Não abre, não lê histórico, não manda comandos.
+// contagem e uma lista simples (título, host, modelo e o estado do chat como a bolinha dos apps). Não
+// abre, não lê histórico, não manda comandos.
 import { useEffect, useMemo, useState } from 'react'
-import { Radio } from 'lucide-react'
-import { Badge } from '../../components/ui'
+import { Monitor, Radio, Smartphone } from 'lucide-react'
+import { StatusDot, cx } from '../../components/ui'
 import {
   infoKey,
   type LiveChatInfo,
-  liveStatus,
-  type LiveStatusLabel,
+  liveActivity,
+  liveReconnecting,
   openLiveChat
 } from '../../data/liveChats'
+import { modelLabel } from '../../lib/format'
 import { useLiveChats } from '../../state/liveChats'
 import { useSession } from '../../state/session'
 
-const TONE: Record<LiveStatusLabel, 'accent' | 'warning' | 'neutral' | 'danger'> = {
-  rodando: 'accent',
-  'aguardando você': 'warning',
-  ocioso: 'neutral',
-  reconectando: 'danger'
-}
+const isPhone = (platform: string) => platform === 'android' || platform === 'ios'
 
 export default function LiveChats() {
   const chats = useLiveChats((s) => s.chats)
@@ -60,9 +57,7 @@ export default function LiveChats() {
     <section className="mb-8" aria-label="Chats ao vivo">
       <header className="mb-3">
         <div className="flex flex-wrap items-baseline gap-x-2">
-          <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-fg">
-            Só ao vivo em outros dispositivos
-          </h2>
+          <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-fg">Chats ao vivo</h2>
           <span className="text-[13px] text-subtle" data-testid="live-count">
             {rows.length === 0
               ? 'nenhum agora'
@@ -77,19 +72,40 @@ export default function LiveChats() {
       {rows.length > 0 && (
         <ul className="group-card">
           {rows.map(({ e, info }) => {
-            const st = liveStatus(e, info)
+            const activity = liveActivity(e, info)
+            const away = liveReconnecting(e)
+            const host = e.chat.host.name || 'outro dispositivo'
+            const Device = isPhone(e.chat.host.platform) ? Smartphone : Monitor
+            const model = info.model ? modelLabel(info.model, info.modelName) : null
             return (
-              <li key={e.chat.chat_id} className="group-row">
+              <li key={e.chat.chat_id} className="group-row" data-testid="live-row">
                 <span className="icon-tile">
                   <Radio />
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[14px] leading-5 font-medium text-fg">{info.title}</p>
-                  <p className="mt-0.5 truncate text-[13px] leading-[18px] text-subtle">
-                    Ao vivo em {e.chat.host.name || 'outro dispositivo'}
+                  {/* só o ícone + o nome do host; na queda, "Reconectando <host>" esmaecido */}
+                  <p
+                    className={cx(
+                      'mt-0.5 flex min-w-0 items-center gap-1.5 text-[13px] leading-[18px]',
+                      away ? 'text-faint' : 'text-subtle'
+                    )}
+                    data-testid="live-host"
+                  >
+                    <Device className="size-3.5 shrink-0" aria-hidden />
+                    <span className="truncate">
+                      {away ? `Reconectando ${host}` : host}
+                      {model && (
+                        <span className="text-faint" title={info.model ?? undefined}>
+                          {' '}
+                          · {model}
+                          {info.providerName ? ` · ${info.providerName}` : ''}
+                        </span>
+                      )}
+                    </span>
                   </p>
                 </div>
-                <Badge tone={TONE[st]}>{st}</Badge>
+                <StatusDot activity={activity} className="mr-1" />
               </li>
             )
           })}

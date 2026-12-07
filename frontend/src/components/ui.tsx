@@ -314,6 +314,41 @@ export function Alert({
 }
 
 /** Selo (chip): pílula com o fundo suave do tom, sem borda. */
+/**
+ * Estado de um chat (= apps): em execução = verde com um halo pulsando; pedindo algo = amarela fixa;
+ * parado = nada. Sem animação com "reduzir movimento".
+ */
+export function StatusDot({
+  activity,
+  className
+}: {
+  activity: 'running' | 'waiting' | null
+  className?: string
+}) {
+  if (!activity) return null
+  const running = activity === 'running'
+  return (
+    <span
+      role="img"
+      aria-label={running ? 'Em execução' : 'Esperando você'}
+      title={running ? 'Em execução' : 'Esperando você'}
+      data-testid={`status-dot-${activity}`}
+      className={cx('relative inline-flex size-2 shrink-0', className)}
+    >
+      {running && (
+        <span
+          aria-hidden
+          className="absolute inset-0 rounded-full bg-success motion-safe:animate-halo motion-reduce:hidden"
+        />
+      )}
+      <span
+        aria-hidden
+        className={cx('relative size-2 rounded-full', running ? 'bg-success' : 'bg-warning')}
+      />
+    </span>
+  )
+}
+
 export function Badge({
   children,
   tone = 'neutral',

@@ -6,6 +6,7 @@
 import { useState, type ReactNode } from 'react'
 import {
   Activity,
+  ArrowRightLeft,
   AlarmClock,
   Ban,
   BookOpenText,
@@ -42,6 +43,7 @@ import {
   Terminal,
   Volume2,
   Wrench,
+  X,
   type LucideIcon
 } from 'lucide-react'
 import type { SiblingInfo } from '../data/branches'
@@ -59,7 +61,8 @@ import {
   voiceMessageTitle,
   type VoiceMessageMeta
 } from '../data/voice'
-import { formatDateTime } from '../lib/format'
+import { formatDateTime, modelLabel } from '../lib/format'
+import { isInterruptMarker, modelSwitchIds } from '../lib/models'
 import {
   callLines,
   planRail,
@@ -188,8 +191,16 @@ function readUsage(meta: MessageMeta) {
 function CallInfo({ meta }: { meta: MessageMeta }) {
   const u = readUsage(meta)
   const parts: { node: ReactNode; truncate?: boolean }[] = []
+  // o nome do modelo (1.21.0), não a chave; a chave fica no title
   if (typeof meta.model === 'string' && meta.model)
-    parts.push({ truncate: true, node: <span className="truncate">{meta.model}</span> })
+    parts.push({
+      truncate: true,
+      node: (
+        <span className="truncate" title={meta.model}>
+          {modelLabel(meta.model, meta.modelName)}
+        </span>
+      )
+    })
   if (u && (u.prompt != null || u.completion != null)) {
     const t = [
       u.prompt != null && `${formatTokens(u.prompt)} in`,
@@ -638,7 +649,9 @@ type AssistantMessage = Extract<MessagePlain['message'], { role: 'assistant' }>
 function assistantBlocks(m: AssistantMessage, meta: MessageMeta): BlockKind[] {
   const out: BlockKind[] = []
   if (m.reasoning || (num(meta.reasoningMs) ?? 0) > 0) out.push('reasoning')
-  if (m.content) out.push('text')
+  // o marcador da interrupção (§4.3.8): o `content` é o aviso que vai ao modelo — na tela, só a marca
+  if (m.content && meta.kind !== 'interrupt-notice') out.push('text')
+  else if (meta.interrupted) out.push('text')
   for (let i = 0; i < (m.tool_calls?.length ?? 0); i++) out.push('tool')
   return out
 }
@@ -740,21 +753,38 @@ function AssistantCall({
           />
         )
       }
-    if (kind === 'text')
+    if (kind === 'text') {
+      const marker = isInterruptMarker(plain)
+      const text = marker ? '' : (m.content ?? '')
       return {
         key: 'text',
         el: (
           <div className="py-1.5">
-            {callVoice ? (
-              <div className="italic">
-                <Markdown text={m.content ?? ''} />
-              </div>
-            ) : (
-              <Markdown text={m.content ?? ''} />
+            {text &&
+              (callVoice ? (
+                <div className="italic">
+                  <Markdown text={text} />
+                </div>
+              ) : (
+                <Markdown text={text} />
+              ))}
+            {meta.interrupted && (
+              <span
+                data-testid="interrupted-mark"
+                className={cx(
+                  'inline-flex h-6 items-center gap-1 rounded-full bg-hover px-2.5 text-[12px] text-subtle',
+                  text && 'mt-1.5'
+                )}
+                title="O modelo recebe “[Interrompido manualmente pelo usuário]” no começo da mensagem seguinte."
+              >
+                <X className="size-3" aria-hidden />
+                Interrompida pelo usuário
+              </span>
             )}
           </div>
         )
       }
+    }
     const c = calls[tool++]
     return { key: c.id || `tool-${tool}`, el: <ToolStep call={c} result={results.get(c.id)} /> }
   })
@@ -769,6 +799,20 @@ function AssistantCall({
         </RailItem>
       ))}
       <CallFoot plain={plain} gap={gap} dashed={dashed} switcher={switcher} />
+    </div>
+  )
+}
+
+/** "Agora: <modelo> · <provedor>" antes da resposta em que o modelo ou o provedor mudou (§4.3.8). */
+function ModelSwitch({ meta }: { meta: MessageMeta }) {
+  const model = typeof meta.model === 'string' ? meta.model : ''
+  return (
+    <div data-testid="model-switch" className="day-sep gap-1.5" title={model}>
+      <ArrowRightLeft className="size-3.5 shrink-0" aria-hidden />
+      <span className="min-w-0 truncate">
+        Agora: <span className="font-medium text-muted">{modelLabel(model, meta.modelName)}</span>
+        {meta.providerName ? ` · ${meta.providerName}` : ''}
+      </span>
     </div>
   )
 }
@@ -806,7 +850,10 @@ export function MessageList({
   // o que aparece, na ordem: separador de dia, mensagem (com o seletor de versão, se houver)
   type Row =
     | { kind: 'day'; key: string; ts: number }
+    | { kind: 'switch'; key: string; meta: MessageMeta }
     | { kind: 'msg'; entry: Entry<MessagePlain>; sib: SiblingInfo | null }
+  // troca de modelo/provedor (1.21.0): o separador fecha o trecho do trilho como o de dia
+  const switches = modelSwitchIds(messages.map((e) => ({ id: e.change.id, plain: e.plain })))
   const rows: Row[] = []
   const isCall = ({ plain, change }: Entry<MessagePlain>) =>
     !consumed.has(change.id) && plain.message.role === 'assistant' && isRailCall(plain.meta ?? {})
@@ -825,6 +872,8 @@ export function MessageList({
       lastDay = dayKey(ts)
       rows.push({ kind: 'day', key: `day:${lastDay}`, ts })
     }
+    if (switches.has(change.id))
+      rows.push({ kind: 'switch', key: `switch:${change.id}`, meta: plain.meta ?? {} })
     rows.push({ kind: 'msg', entry, sib })
     const m = plain.message
     inRun = call && m.role === 'assistant' && !!m.tool_calls?.length
@@ -833,7 +882,7 @@ export function MessageList({
   // Trilho do agente: cada linha que aparece é uma chamada ou fecha o trecho (o site não tem
   // rascunho nem sessão rodando: `pending = false`).
   const entries: RailEntry[] = rows.map((r) => {
-    if (r.kind === 'day') return { id: r.key, blocks: null, tools: false }
+    if (r.kind === 'day' || r.kind === 'switch') return { id: r.key, blocks: null, tools: false }
     const { plain, change } = r.entry
     const m = plain.message
     if (!isCall(r.entry) || m.role !== 'assistant')
@@ -855,6 +904,7 @@ export function MessageList({
               {dayLabel(row.ts, now)}
             </div>
           )
+        if (row.kind === 'switch') return <ModelSwitch key={row.key} meta={row.meta} />
         const { plain, change } = row.entry
         const sib = row.sib
         const switcher =

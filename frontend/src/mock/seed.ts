@@ -429,7 +429,24 @@ export async function seedDemo(server: MockServer): Promise<void> {
         {
           role: 'assistant',
           content:
-            'Algumas ideias, com a intenção por trás:\n\n1. **ClearChat** — transparência: você vê o que vai para a API.\n2. **Lume** — leve e claro.\n3. **Quieto** — sem distrações.\n4. **Fio** — a conversa como um fio contínuo.\n5. **Nítido** — direto ao ponto.\n\n> Dica: confira se o domínio `.com` e o nome no GitHub estão livres antes de decidir.'
+            'Algumas ideias, com a intenção por trás:\n\n1. **ClearChat** — transparência: você vê o que vai para a API.\n2. **Lume** — leve e claro.\n3. **Quieto** — sem distrações.\n4. **Fio** — a conversa como um fio contínuo.\n5. **Nítido** — direto ao ponto.\n\n> Dica: confira se o domínio `.com` e o nome no GitHub estão livres antes de decidir.',
+          meta: { modelName: 'Claude Opus 4.1', providerName: 'Anthropic' }
+        },
+        { role: 'user', content: 'Pensa em mais umas, com nomes em inglês.' },
+        // parada antes de qualquer texto (§4.3.8, 1.21.0): o marcador — só a marca na tela
+        {
+          role: 'assistant',
+          content: '[Interrompido manualmente pelo usuário]',
+          reasoning: 'Nomes curtos em inglês, fáceis de pronunciar em português…',
+          meta: { kind: 'interrupt-notice', interrupted: true, providerName: 'Anthropic' }
+        },
+        { role: 'user', content: 'Deixa, troquei de modelo. Só três, curtos.' },
+        // troca de modelo e de provedor (§4.3.8): o separador "Agora: …" antes desta resposta
+        {
+          role: 'assistant',
+          model: 'openai/gpt-6.1-sol',
+          content: '1. **Clarity**\n2. **Plain**\n3. **Hush**',
+          meta: { modelName: 'GPT-6.1 Sol', providerName: 'OpenRouter' }
         }
       ]
     }),

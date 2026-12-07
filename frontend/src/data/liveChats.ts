@@ -1,5 +1,5 @@
 // Chats só ao vivo de outros dispositivos (SYNC_PROTOCOL.md §23.4, §23.10). Em 1.8.0 o site só mostra a
-// contagem e uma lista simples (título, host, status) — sem abrir, sem histórico, sem comandos. Tudo em
+// contagem e uma lista simples (título, host, status, modelo) — sem abrir, sem histórico, sem comandos. Tudo em
 // memória: a lista vem do servidor (`live.list` + `live.*`) cifrada com K_stream e é decifrada aqui.
 import { aadLiveAnnounce, type Envelope, isWellFormedEnvelope, open, unframeJson } from '../crypto'
 
@@ -22,6 +22,9 @@ export interface LiveChatInfo {
   updatedAt: number
   personaName: string | null
   model: string | null
+  /** Nome legível do `model` (desde 1.21.0, §4.3.8); null = sem nome (mostra o id). */
+  modelName: string | null
+  providerName: string | null
 }
 
 export interface LiveEntry {
@@ -128,19 +131,31 @@ export async function openLiveChat(
       status,
       updatedAt: typeof p.updatedAt === 'number' ? p.updatedAt : 0,
       personaName: persona && typeof persona.name === 'string' ? persona.name : null,
-      model: model && typeof model.model === 'string' ? model.model : null
+      model: model && typeof model.model === 'string' ? model.model : null,
+      modelName:
+        model && typeof model.modelName === 'string' && model.modelName.trim()
+          ? model.modelName.trim().slice(0, 64)
+          : null,
+      providerName: model && typeof model.providerName === 'string' ? model.providerName : null
     }
   } catch {
     return null
   }
 }
 
-export type LiveStatusLabel = 'rodando' | 'aguardando você' | 'ocioso' | 'reconectando'
+/** Host em queda (tolerância) ou item conhecido antes da reconexão: "Reconectando <host>". */
+export const liveReconnecting = (e: LiveEntry): boolean => e.stale || e.chat.host.status === 'grace'
 
-/** Status mostrado na lista (§23.10). */
-export function liveStatus(e: LiveEntry, info: LiveChatInfo | null): LiveStatusLabel {
-  if (e.stale || e.chat.host.status === 'grace') return 'reconectando'
-  if (info?.status === 'waiting') return 'aguardando você'
-  if (info?.status === 'running' || (!info && e.chat.running)) return 'rodando'
-  return 'ocioso'
+/**
+ * Estado do chat na lista (§23.10), como a bolinha dos apps: em execução, pedindo algo ao usuário ou
+ * parado (null); reconectando também é null — o aviso vai no nome do host.
+ */
+export function liveActivity(
+  e: LiveEntry,
+  info: LiveChatInfo | null
+): 'running' | 'waiting' | null {
+  if (liveReconnecting(e)) return null
+  if (info?.status === 'waiting') return 'waiting'
+  if (info?.status === 'running' || (!info && e.chat.running)) return 'running'
+  return null
 }

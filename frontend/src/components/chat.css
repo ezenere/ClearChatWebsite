@@ -231,7 +231,7 @@
 .chat-step .md .code-block {
   background: var(--color-control);
 }
-.chat-step .md table {
+.chat-step .md .md-table {
   box-shadow: none;
 }
 

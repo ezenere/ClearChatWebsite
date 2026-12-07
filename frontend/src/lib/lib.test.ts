@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { captchaDoneUrl, NONCE_RE } from './captcha'
 import { browserLabel } from './device'
-import { formatBytes, maskSecret } from './format'
+import { formatBytes, maskSecret, modelLabel, savedModelName } from './format'
+import { isInterruptMarker, modelSwitchIds } from './models'
 import { safeNext } from './nav'
 import { passwordStrength } from './password'
 import { classifyAssets, detectOS, parseGithubRepo } from './releases'
@@ -86,5 +87,67 @@ describe('utilitários', () => {
       'c.pacman',
       'c.tar.gz'
     ])
+  })
+})
+
+describe('nome do modelo (protocolo 1.21.0)', () => {
+  it('gravado > id sem o prefixo; nome igual ao id não conta', () => {
+    expect(modelLabel('anthropic/claude-sonnet-5.5', 'Claude Sonnet 5.5')).toBe('Claude Sonnet 5.5')
+    expect(modelLabel('anthropic/claude-sonnet-5.5')).toBe('claude-sonnet-5.5')
+    expect(modelLabel('gpt-6', 'gpt-6', '  ')).toBe('gpt-6')
+    expect(modelLabel(null)).toBe('')
+  })
+  it('o nome mais recente gravado para aquele model', () => {
+    const msg = (model: string, modelName?: string) => ({ plain: { meta: { model, modelName } } })
+    const list = [msg('a/x', 'Velho'), msg('a/y', 'Outro'), msg('a/x', 'Novo'), msg('a/x')]
+    expect(savedModelName(list, 'a/x')).toBe('Novo')
+    expect(savedModelName(list, 'a/z')).toBeNull()
+    expect(savedModelName(list, null)).toBeNull()
+  })
+})
+
+describe('troca de modelo e marcador da interrupção (protocolo 1.21.0)', () => {
+  type P = import('../data/schemas').MessagePlain
+  const ans = (meta: P['meta'], content: string | null = 'oi'): P =>
+    ({
+      sv: 1,
+      sessionId: 's',
+      seq: 1,
+      message: { role: 'assistant', content },
+      meta,
+      createdAt: 0
+    }) as P
+  const user: P = {
+    sv: 1,
+    sessionId: 's',
+    seq: 1,
+    message: { role: 'user', content: 'x' },
+    meta: {},
+    createdAt: 0
+  }
+  it('separador só onde o par muda; o marcador e as só de exibição não contam', () => {
+    const path = [
+      { id: 'u1', plain: user },
+      {
+        id: 'a1',
+        plain: ans({ model: 'claude-haiku', modelName: 'Haiku', providerName: 'Claude Code' })
+      },
+      // id resolvido diferente, mesmo nome: não é troca
+      {
+        id: 'a2',
+        plain: ans({ model: 'claude-haiku-2026', modelName: 'Haiku', providerName: 'Claude Code' })
+      },
+      {
+        id: 'm',
+        plain: ans({ model: 'x', kind: 'interrupt-notice', interrupted: true }, '[aviso]')
+      },
+      { id: 'e', plain: ans({ model: 'y', kind: 'error' }) },
+      { id: 'a3', plain: ans({ model: 'gpt', providerName: 'OpenRouter' }) },
+      // provedor só conta quando os dois têm
+      { id: 'a4', plain: ans({ model: 'gpt' }) }
+    ]
+    expect([...modelSwitchIds(path)]).toEqual(['a3'])
+    expect(isInterruptMarker(path[3].plain)).toBe(true)
+    expect(isInterruptMarker(path[1].plain)).toBe(false)
   })
 })

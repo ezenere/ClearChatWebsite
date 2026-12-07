@@ -38,3 +38,32 @@ export function maskSecret(s: string): string {
   if (s.length <= 8) return '•'.repeat(s.length)
   return `${s.slice(0, 4)}${'•'.repeat(8)}${s.slice(-4)}`
 }
+
+/**
+ * Nome a mostrar de um modelo (= apps, protocolo 1.21.0): o primeiro nome dado que não seja o próprio
+ * id (`MessageMeta.modelName`, o do anúncio ao vivo), senão o id sem o prefixo do fornecedor
+ * (`anthropic/claude-sonnet-5.5` → `claude-sonnet-5.5`).
+ */
+export function modelLabel(model: string | null | undefined, ...names: unknown[]): string {
+  const m = (model ?? '').trim()
+  for (const n of names) {
+    const v = typeof n === 'string' ? n.trim() : ''
+    if (v && v !== m) return v
+  }
+  const slash = m.indexOf('/')
+  return slash > 0 ? m.slice(slash + 1) : m
+}
+
+/** O `modelName` gravado mais recente para `model` nas mensagens (o cabeçalho da conversa). */
+export function savedModelName(
+  messages: readonly { plain: { meta?: { model?: unknown; modelName?: unknown } } }[],
+  model: string | null | undefined
+): string | null {
+  if (!model) return null
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const meta = messages[i].plain.meta
+    if (meta?.model === model && typeof meta.modelName === 'string' && meta.modelName.trim())
+      return meta.modelName.trim()
+  }
+  return null
+}

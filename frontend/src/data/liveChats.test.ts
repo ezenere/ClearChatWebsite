@@ -13,7 +13,8 @@ import {
   applyUpdate,
   dropStale,
   type LiveChatWire,
-  liveStatus,
+  liveActivity,
+  liveReconnecting,
   openLiveChat
 } from './liveChats'
 
@@ -54,7 +55,10 @@ describe('live.json (anúncio)', () => {
       status: 'waiting',
       updatedAt: 1793923260000,
       personaName: 'Padrão',
-      model: 'anthropic/claude-sonnet-4.5'
+      model: 'anthropic/claude-sonnet-4.5',
+      // anúncio de antes da 1.21.0: sem nome (a tela mostra o id sem o prefixo)
+      modelName: null,
+      providerName: 'OpenRouter'
     })
   })
 
@@ -84,7 +88,8 @@ describe('lista ao vivo', () => {
     expect(Object.keys(m)).toEqual(['a'])
     m = applyList({ a: { chat: a, stale: false }, b: { chat: b, stale: false } }, [a], 30)
     expect(m.b.stale).toBe(true)
-    expect(liveStatus(m.b, null)).toBe('reconectando')
+    expect(liveReconnecting(m.b)).toBe(true)
+    expect(liveActivity(m.b, null)).toBeNull()
     expect(Object.keys(dropStale(m))).toEqual(['a'])
   })
 
@@ -104,12 +109,25 @@ describe('lista ao vivo', () => {
     m = applyRemoved(m, 'host-2', ['b'])
     expect(Object.keys(m)).toEqual(['a'])
     m = applyHost(m, live.host_device_id, 'grace')
-    expect(liveStatus(m.a, null)).toBe('reconectando')
+    expect(liveReconnecting(m.a)).toBe(true)
+    // reconectando: sem bolinha (o aviso vai no nome do host)
+    expect(liveActivity(m.a, null)).toBeNull()
     m = applyHost(m, live.host_device_id, 'online')
-    const info = { chatId: 'a', title: 't', updatedAt: 0, personaName: null, model: null }
-    expect(liveStatus(m.a, { ...info, status: 'waiting' })).toBe('aguardando você')
-    expect(liveStatus(m.a, { ...info, status: 'running' })).toBe('rodando')
-    expect(liveStatus(m.a, { ...info, status: 'idle' })).toBe('ocioso')
+    expect(liveReconnecting(m.a)).toBe(false)
+    const info = {
+      chatId: 'a',
+      title: 't',
+      updatedAt: 0,
+      personaName: null,
+      model: null,
+      modelName: null,
+      providerName: null
+    }
+    expect(liveActivity(m.a, { ...info, status: 'waiting' })).toBe('waiting')
+    expect(liveActivity(m.a, { ...info, status: 'running' })).toBe('running')
+    expect(liveActivity(m.a, { ...info, status: 'idle' })).toBeNull()
+    // sem o anúncio decifrado: o `running` de fora
+    expect(liveActivity(m.a, null)).toBe('running')
   })
 })
 

@@ -80,6 +80,12 @@ export function Markdown({ text }: { text: string }) {
         }
         components={{
           pre: ({ children }) => <CodeBlock>{children}</CodeBlock>,
+          // a moldura (e a rolagem horizontal) fica no contêiner; a tabela o ocupa inteiro
+          table: ({ children }) => (
+            <div className="md-table">
+              <table>{children}</table>
+            </div>
+          ),
           a: ({ href, children }) =>
             href ? (
               <a href={href} target="_blank" rel="noopener noreferrer nofollow">

@@ -33,6 +33,26 @@ test('ver conversa decifrada (markdown, raciocínio, ferramentas, subagente) e a
   expect(left).toBe(0)
 })
 
+test('interrupção e troca de modelo (1.21.0): a marca no lugar do aviso e o separador "Agora: …"', async ({
+  page
+}) => {
+  await page.getByRole('link', { name: /Ideias de nomes para o app/ }).click()
+  await expect(page.getByRole('heading', { name: 'Ideias de nomes para o app' })).toBeVisible()
+  // o marcador da parada: só a marca e o raciocínio, nunca o texto do aviso
+  await expect(page.getByTestId('interrupted-mark')).toHaveText('Interrompida pelo usuário')
+  await expect(page.getByText('[Interrompido manualmente pelo usuário]')).toHaveCount(0)
+  await page.getByRole('button', { name: /Raciocínio/ }).click()
+  await expect(page.getByText('Nomes curtos em inglês')).toBeVisible()
+  // uma só troca: antes da resposta do GPT (a 1ª resposta e o marcador não geram separador)
+  const sw = page.getByTestId('model-switch')
+  await expect(sw).toHaveCount(1)
+  await expect(sw).toHaveText('Agora: GPT-6.1 Sol · OpenRouter')
+  await expect(sw).toHaveAttribute('title', 'openai/gpt-6.1-sol')
+  const swY = (await sw.boundingBox())!.y
+  const answerY = (await page.getByText('Clarity').boundingBox())!.y
+  expect(swY).toBeLessThan(answerY)
+})
+
 test('versões: mostra a do app, ‹ › troca só na tela e "Voltar à versão do app" restaura', async ({
   page
 }) => {

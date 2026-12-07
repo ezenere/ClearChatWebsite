@@ -12,7 +12,7 @@ import { activePath, buildTree, siblingInfo, type BranchSel } from '../../data/b
 import { loadChat, messageNode, type SessionView } from '../../data/chats'
 import { isVoiceCallDisabled } from '../../data/voice'
 import { errorMessage } from '../../lib/errors'
-import { formatDateTime, relativeTime } from '../../lib/format'
+import { formatDateTime, modelLabel, relativeTime, savedModelName } from '../../lib/format'
 import { useAsync } from '../../lib/useAsync'
 import { useLiveRefresh } from '../../state/live'
 import { useSession } from '../../state/session'
@@ -49,8 +49,11 @@ function Subagent({ view }: { view: SessionView }) {
           <p className="truncate text-[14px] text-fg">{s.title || 'Subagente'}</p>
           {s.task && <p className="mt-0.5 truncate text-[13px] text-subtle">{s.task}</p>}
         </div>
-        <span className="hidden max-w-[40%] shrink-0 truncate text-[12px] text-subtle sm:inline">
-          {s.model}
+        <span
+          className="hidden max-w-[40%] shrink-0 truncate text-[12px] text-subtle sm:inline"
+          title={s.model}
+        >
+          {modelLabel(s.model, savedModelName(view.messages, s.model))}
         </span>
       </button>
       {open && (
@@ -146,6 +149,10 @@ export default function ChatView() {
 
   const chat = data.chat.plain
   const model = (chat.config?.model as string | undefined) ?? data.main?.entry.plain.model
+  // o nome do modelo (1.21.0): o gravado nas respostas; sem ele, o id sem o prefixo
+  const modelName = model
+    ? modelLabel(model, savedModelName(data.main?.messages ?? [], model))
+    : null
   return (
     <div className={COLUMN}>
       {back}
@@ -159,7 +166,11 @@ export default function ChatView() {
             {isVoiceCallDisabled(chat.config) && <Badge>Chamada de voz: desligada</Badge>}
             {/* metadados em texto corrido: cada item quebra inteiro (o "·" vai com o seguinte) */}
             <span className="min-w-0 text-[12px] leading-5 text-subtle">
-              {model && <span className="[overflow-wrap:anywhere]">{model} </span>}
+              {model && (
+                <span className="[overflow-wrap:anywhere]" title={model}>
+                  {modelName}{' '}
+                </span>
+              )}
               <span className="whitespace-nowrap" title={formatDateTime(chat.updatedAt)}>
                 {model && '· '}atualizada {relativeTime(chat.updatedAt)}
               </span>{' '}
