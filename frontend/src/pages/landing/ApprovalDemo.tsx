@@ -48,10 +48,10 @@ const STEPS: Step[] = [
 ]
 
 const CHIP: Record<Verdict, string> = {
-  allow: 'border-success/30 bg-success/10 text-success',
-  smart: 'border-accent/40 bg-accent-soft text-accent-strong',
-  ask: 'border-warning/35 bg-warning/10 text-warning',
-  deny: 'border-danger/35 bg-danger/10 text-danger'
+  allow: 'bg-success/12 text-success',
+  smart: 'bg-accent-soft text-accent-strong',
+  ask: 'bg-warning/15 text-warning',
+  deny: 'bg-danger/15 text-danger'
 }
 
 type Done = { step: Step; result: 'ok' | 'denied' | 'blocked' }
@@ -105,16 +105,16 @@ export function ApprovalDemo() {
     ))
 
   return (
-    <div ref={ref} className="glass flex h-full flex-col overflow-hidden rounded-3xl">
-      <div className="flex items-center justify-between border-b border-border/70 px-4 py-2.5">
+    <div ref={ref} className="flex h-full flex-col overflow-hidden rounded-2xl bg-hover">
+      <div className="flex items-center justify-between px-4 pt-3 pb-1">
         <span className="flex items-center gap-2 font-mono text-[12px] text-subtle">
-          <span className="size-2 rounded-full bg-accent shadow-[0_0_10px_rgb(139_92_246)]" />
+          <span className="size-1.5 animate-pulse-soft rounded-full bg-accent-strong" />
           agente · shell
         </span>
         <button
           type="button"
           onClick={reset}
-          className="flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[12px] text-subtle hover:bg-hover hover:text-fg"
+          className="press flex h-7 items-center gap-1.5 rounded-lg px-2 text-[12px] text-subtle hover:bg-hover hover:text-fg"
         >
           <RotateCcw className="size-3" /> reiniciar
         </button>
@@ -143,12 +143,12 @@ export function ApprovalDemo() {
               <p className="ml-5.5 text-[11.5px] text-faint">{d.step.out}</p>
             )}
             {d.result === 'denied' && (
-              <p className="ml-5.5 text-[11.5px] text-warning/80">
+              <p className="ml-5.5 text-[11.5px] text-warning">
                 negado por você — o agente recebe o motivo
               </p>
             )}
             {d.result === 'blocked' && (
-              <p className="ml-5.5 text-[11.5px] text-danger/90">
+              <p className="ml-5.5 text-[11.5px] text-danger">
                 bloqueado pela blacklist antes de rodar
               </p>
             )}
@@ -159,8 +159,8 @@ export function ApprovalDemo() {
           <div
             key={i}
             className={cx(
-              'animate-pop-in rounded-xl border p-3',
-              waiting ? 'border-warning/40 bg-warning/[0.04]' : 'border-border-strong bg-bg/60'
+              'animate-pop-in rounded-xl p-3',
+              waiting ? 'bg-warning/[0.08] ring-1 ring-warning/30' : 'bg-bg/70'
             )}
           >
             <div className="flex items-start gap-2">
@@ -173,8 +173,8 @@ export function ApprovalDemo() {
                   key={k}
                   title={p.why}
                   className={cx(
-                    'inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] transition-all duration-300',
-                    k < checked ? CHIP[p.verdict] : 'border-border text-faint'
+                    'inline-flex h-5 items-center gap-1 rounded-full px-2 font-sans text-[11px] font-medium transition-colors duration-300',
+                    k < checked ? CHIP[p.verdict] : 'bg-hover text-faint'
                   )}
                 >
                   {k < checked ? (
@@ -203,14 +203,14 @@ export function ApprovalDemo() {
                 <button
                   type="button"
                   onClick={() => decide(false)}
-                  className="rounded-lg border border-border px-3 py-1.5 text-[12.5px] text-muted hover:bg-hover hover:text-fg"
+                  className="press h-7 rounded-lg bg-hover px-3 text-[12.5px] font-medium text-fg hover:bg-active"
                 >
                   Negar
                 </button>
                 <button
                   type="button"
                   onClick={() => decide(true)}
-                  className="rounded-lg bg-accent px-3 py-1.5 text-[12.5px] font-medium text-white shadow-[0_8px_24px_-10px_rgb(139_92_246)] hover:bg-[#9a70f8]"
+                  className="press h-7 rounded-lg bg-accent px-3 text-[12.5px] font-medium text-on-accent hover:bg-accent-hover"
                 >
                   Permitir uma vez
                 </button>
@@ -222,7 +222,7 @@ export function ApprovalDemo() {
           <button
             type="button"
             onClick={reset}
-            className="w-full animate-fade-in rounded-xl border border-dashed border-border py-3 font-sans text-[12.5px] text-subtle hover:border-accent/40 hover:text-fg"
+            className="press h-9 w-full animate-fade-in rounded-xl bg-hover font-sans text-[12.5px] font-medium text-muted hover:bg-active hover:text-fg"
           >
             Ver de novo
           </button>

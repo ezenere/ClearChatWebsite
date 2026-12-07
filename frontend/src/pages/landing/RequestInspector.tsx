@@ -20,7 +20,7 @@ const PIECES: { key: Key; icon: typeof User; label: string; text: string }[] = [
 // [texto, chave]; chave vazia = estrutura
 const LINES: [string, Key | ''][] = [
   ['{', ''],
-  ['  "model": "anthropic/claude-sonnet-4.5",', ''],
+  ['  "model": "anthropic/claude-sonnet-5.5",', ''],
   ['  "messages": [', ''],
   ['    { "role": "system",', 'persona'],
   ['      "content": "Você é o Revisor. Seja direto e cite o arquivo…" },', 'persona'],
@@ -52,7 +52,7 @@ function paint(line: string) {
   while ((m = re.exec(line))) {
     if (m.index > last) out.push(<span key={k++}>{line.slice(last, m.index)}</span>)
     out.push(
-      <span key={k++} className={m[2] ? 'text-accent-strong' : 'text-[#9be7c4]'}>
+      <span key={k++} className={m[2] ? 'text-accent-strong' : 'text-success'}>
         {m[1]}
       </span>
     )
@@ -97,34 +97,32 @@ export function RequestInspector() {
               onFocus={() => pick(p.key)}
               onClick={() => pick(p.key)}
               className={cx(
-                'group flex items-center gap-3 rounded-xl border px-3.5 py-2.5 text-left transition-all duration-300',
-                on
-                  ? 'translate-x-1 border-accent/45 bg-accent-soft shadow-[0_0_30px_-10px_rgb(139_92_246/0.8)]'
-                  : 'border-border bg-surface/60 hover:border-border-strong'
+                'group flex items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors duration-300',
+                on ? 'bg-accent-soft' : 'hover:bg-hover'
               )}
             >
               <span
                 className={cx(
-                  'flex size-8 shrink-0 items-center justify-center rounded-lg border transition-colors',
-                  on ? 'border-accent/40 text-accent-strong' : 'border-border text-subtle'
+                  'flex size-8 shrink-0 items-center justify-center rounded-lg transition-colors',
+                  on ? 'bg-accent-soft text-accent-strong' : 'bg-hover text-subtle'
                 )}
               >
                 <Icon className="size-4" />
               </span>
               <span className="min-w-0">
-                <span className="block text-[11.5px] font-medium tracking-wide text-subtle uppercase">
-                  {p.label}
-                </span>
+                <span className="block text-[12px] text-subtle">{p.label}</span>
                 <span className="block truncate text-[14px] text-fg">{p.text}</span>
               </span>
             </button>
           )
         })}
       </div>
-      <div className="glass overflow-hidden rounded-2xl">
-        <div className="flex items-center justify-between border-b border-border/70 px-4 py-2.5 text-[12px]">
-          <span className="font-mono text-subtle">POST /chat/completions · body exato</span>
-          <span className="rounded-md bg-accent-soft px-1.5 py-0.5 font-medium text-accent-strong">
+      <div className="lp-window lp-edge overflow-hidden rounded-[20px]">
+        <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-2.5 text-[12px]">
+          <span className="min-w-0 truncate font-mono text-subtle">
+            POST /chat/completions · body exato
+          </span>
+          <span className="inline-flex h-5 shrink-0 items-center rounded-full bg-accent-soft px-2 text-[11px] font-medium whitespace-nowrap text-accent-strong">
             Ver request
           </span>
         </div>
@@ -135,11 +133,11 @@ export function RequestInspector() {
               <div
                 key={n}
                 className={cx(
-                  'border-l-2 px-4 whitespace-pre transition-all duration-300',
+                  'border-l-2 px-4 whitespace-pre transition-colors duration-300',
                   hit
-                    ? 'border-accent bg-accent/[0.09] text-fg'
+                    ? 'border-accent-strong bg-accent-soft text-fg'
                     : key
-                      ? 'border-transparent text-subtle/70'
+                      ? 'border-transparent text-faint'
                       : 'border-transparent text-subtle'
                 )}
               >
@@ -148,14 +146,14 @@ export function RequestInspector() {
             )
           })}
         </pre>
-        <div className="grid grid-cols-3 border-t border-border/70 text-center text-[11.5px] text-subtle">
+        <div className="grid grid-cols-3 border-t border-border text-center text-[11.5px] text-subtle">
           <div className="px-2 py-2.5">
             <p className="font-mono text-[15px] text-fg tabular-nums">
               <CountUp to={4812} format={(n) => Math.round(n).toLocaleString('pt-BR')} />
             </p>
             tokens de entrada
           </div>
-          <div className="border-x border-border/70 px-2 py-2.5">
+          <div className="border-x border-border px-2 py-2.5">
             <p className="font-mono text-[15px] text-success tabular-nums">
               <CountUp to={4096} format={(n) => Math.round(n).toLocaleString('pt-BR')} />
             </p>

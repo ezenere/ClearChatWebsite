@@ -1,42 +1,38 @@
-// Página inicial (só com `features.landing`): apresenta o ClearChat, downloads e self-host.
-// Os efeitos e as demos interativas ficam em ./landing/.
+// Página inicial (só com `features.landing`): "claro por fora, poderoso por dentro". Vidro e a faixa
+// de luz do ícone; o app ao vivo logo abaixo do título; o resto enxuto: transparência (a request
+// exata), o que o agente faz, por dentro (capturas), sync cifrado, download e self-host.
+// Os demos ficam em ./landing/.
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router'
 import {
   ArrowRight,
-  AudioLines,
   Bot,
   Boxes,
   Brain,
   CalendarClock,
   Check,
-  Cloud,
+  ChevronDown,
+  ChevronRight,
   CloudSun,
   Cpu,
   Download,
-  Eye,
   FolderOpen,
-  Gauge,
   Globe,
-  HandMetal,
   KeyRound,
   Laptop,
+  Loader2,
   Menu,
-  Mic,
-  MousePointer2,
   PhoneOff,
   Plug,
-  Server,
   ShieldCheck,
   Smartphone,
   Sparkles,
   Terminal,
   UserRound,
-  X,
-  Zap
+  X
 } from 'lucide-react'
 import { AppIcon, Wordmark } from '../components/Logo'
-import { Button, CopyButton, cx } from '../components/ui'
+import { CopyButton, cx } from '../components/ui'
 import { formatBytes, formatDate } from '../lib/format'
 import {
   type Asset,
@@ -47,30 +43,14 @@ import {
   type Release
 } from '../lib/releases'
 import { useSession } from '../state/session'
-import { Orb } from './landing/Orb'
-import { CallTicker } from './landing/CallTicker'
-import { VoiceLab } from './landing/VoiceLab'
+import { LiveDemo, QuotaRings } from './landing/LiveDemo'
 import { ApprovalDemo } from './landing/ApprovalDemo'
 import { RequestInspector } from './landing/RequestInspector'
 import { CryptoPlayground } from './landing/CryptoPlayground'
-import { CursorGlow, Marquee, SpotCard, Tilt } from './landing/fx'
-import { useReveal } from './landing/hooks'
+import { Gallery } from './landing/Gallery'
+import { Marquee } from './landing/fx'
+import { useInView, useReveal } from './landing/hooks'
 import './landing/landing.css'
-import shotChat from '../assets/screenshots/chat.webp'
-import shotQueue from '../assets/screenshots/aprovacoes-fila.webp'
-import shotAsk from '../assets/screenshots/questionario.webp'
-import shotLists from '../assets/screenshots/configuracoes-aprovacoes.webp'
-import shotMemory from '../assets/screenshots/memoria.webp'
-import shotCall from '../assets/screenshots/voz-chamada.webp'
-import shotDictation from '../assets/screenshots/composer-ditado.webp'
-import shotVoiceSettings from '../assets/screenshots/voz-configuracoes.webp'
-import shotGpu from '../assets/screenshots/modelos-locais-gpu.webp'
-import shotPersona from '../assets/screenshots/personas.webp'
-import shotConnectors from '../assets/screenshots/conectores.webp'
-import shotFile from '../assets/screenshots/arquivo.webp'
-import shotChatConfig from '../assets/screenshots/configuracoes-chat.webp'
-import shotPersonaPages from '../assets/screenshots/persona-paginas.webp'
-import shotSubscription from '../assets/screenshots/assinatura.webp'
 
 function GithubIcon({ className }: { className?: string }) {
   return (
@@ -91,63 +71,26 @@ const STACK = [
   'ChatGPT',
   'Antigravity',
   'MCP',
+  'Agent Skills',
   'ElevenLabs',
   'Groq',
   'Kokoro',
   'whisper.cpp',
   'XTTS-v2',
-  'OmniVoice',
   'Qwen3-TTS',
-  'VibeVoice',
-  'faster-whisper',
   'Silero VAD',
-  'Agent Skills',
   'DuckDuckGo',
   'Brave',
   'Exa',
   'Tavily',
-  'Open-Meteo',
-  'Google Maps'
-]
-
-const VOICE: { icon: ReactNode; title: string; text: string }[] = [
-  {
-    icon: <Mic className="size-4" />,
-    title: 'Chamada e ditado',
-    text: 'Ligue de dentro de qualquer chat ou dite no campo de mensagem. A detecção de voz por modelo (Silero) não confunde ruído com fala.'
-  },
-  {
-    icon: <AudioLines className="size-4" />,
-    title: 'Soa como gente',
-    text: '“Hmm, deixa eu ver aqui…” enquanto o modelo pensa — e um “desculpe a demora” se a resposta atrasar.'
-  },
-  {
-    icon: <UserRound className="size-4" />,
-    title: 'Voz por persona',
-    text: 'Cada persona com a sua voz, o seu modelo e um prompt extra só para chamadas — ou sem chamadas.'
-  },
-  {
-    icon: <PhoneOff className="size-4" />,
-    title: 'Ele sabe desligar',
-    text: 'O agente encerra a chamada quando a conversa termina. Chamadas e mensagens de voz ficam marcadas no chat.'
-  },
-  {
-    icon: <Cloud className="size-4" />,
-    title: 'Na nuvem ou 100% local',
-    text: 'ElevenLabs (inclusive por WebSocket), OpenRouter e Groq — ou Kokoro e whisper.cpp na CPU, offline.'
-  },
-  {
-    icon: <Cpu className="size-4" />,
-    title: 'Modo avançado na GPU',
-    text: 'XTTS-v2, OmniVoice, Qwen3-TTS, VibeVoice e faster-whisper sob demanda, com checagem do hardware e vozes clonadas.'
-  }
+  'Open-Meteo'
 ]
 
 const ENGINES: { name: string; how: string; text: string }[] = [
   {
     name: 'Claude Code',
     how: 'CLI `claude`',
-    text: 'Pelo Claude Code instalado no computador, com o plano do Claude que você já assina.'
+    text: 'Com o plano do Claude que você já assina, pelo Claude Code instalado no computador.'
   },
   {
     name: 'ChatGPT',
@@ -157,174 +100,55 @@ const ENGINES: { name: string; how: string; text: string }[] = [
   {
     name: 'Antigravity',
     how: 'CLI `agy`',
-    text: 'Pelo Antigravity instalado no computador, com a sua conta do Google.'
+    text: 'Com a sua conta do Google, pelo Antigravity instalado no computador.'
   }
 ]
 
-const FEATURES: { icon: ReactNode; title: string; text: string; wide?: boolean }[] = [
+const MORE: { icon: ReactNode; title: string; text: string }[] = [
   {
-    icon: <Sparkles className="size-5" />,
+    icon: <Sparkles />,
     title: 'Qualquer provedor',
-    text: 'OpenAI-compatible, OpenRouter e Anthropic nativa — ou a assinatura que você já tem. Parâmetros que o modelo não aceita somem das configurações e não vão na request.',
-    wide: true
+    text: 'OpenAI-compatible, OpenRouter e Anthropic nativa. Parâmetros que o modelo não aceita somem das configurações e não vão na request.'
   },
   {
-    icon: <HandMetal className="size-5" />,
-    title: 'Ferramentas com aprovação',
-    text: 'Shell, arquivos, processos, navegador e busca na web — cada uma com a sua política.'
-  },
-  {
-    icon: <Bot className="size-5" />,
-    title: 'Subagentes',
-    text: 'Em paralelo, com modelo próprio e em segundo plano — acordam o agente principal ao terminar.'
-  },
-  {
-    icon: <Brain className="size-5" />,
+    icon: <Brain />,
     title: 'Memória modular',
-    text: 'Coleções por categoria (perfil, tópicos, pessoas…), ativadas por chat ou persona.'
+    text: 'Coleções por categoria — perfil, tópicos, pessoas —, ligadas por chat ou por persona.'
   },
   {
-    icon: <Boxes className="size-5" />,
+    icon: <Boxes />,
     title: 'Skills',
-    text: 'Formato Agent Skills (pasta com SKILL.md): carregadas sob demanda, sem inflar o contexto.'
+    text: 'Formato Agent Skills (pasta com `SKILL.md`), carregadas sob demanda, sem inflar o contexto.'
   },
   {
-    icon: <Eye className="size-5" />,
-    title: 'Transparência total',
-    text: '"Ver request" mostra o body exato enviado. Custo, tokens e cache em cada resposta.',
-    wide: true
-  },
-  {
-    icon: <Plug className="size-5" />,
-    title: 'Conectores MCP',
-    text: 'Servidores locais (stdio) ou remotos com login OAuth, importados do Claude Desktop e ligados por persona.'
-  },
-  {
-    icon: <CalendarClock className="size-5" />,
-    title: 'Agendamentos',
-    text: 'Lembretes e tools num horário, daqui a pouco ou a cada X minutos — o agente agenda, você aprova.'
-  },
-  {
-    icon: <CloudSun className="size-5" />,
-    title: 'Tempo e lugares',
-    text: 'Previsão do tempo sem chave (Open-Meteo) ou pelo Google, e lugares próximos pelo Google Maps.'
-  },
-  {
-    icon: <FolderOpen className="size-5" />,
-    title: 'Arquivos ao lado',
-    text: 'O agente apresenta markdown, imagens, vídeos e PDFs num painel ao lado. `@` menciona arquivos e pastas.'
-  },
-  {
-    icon: <UserRound className="size-5" />,
+    icon: <UserRound />,
     title: 'Personas',
-    text: 'Prompt, modelo, memórias e voz por persona. Troque de especialista em um clique.'
+    text: 'Prompt, modelo, memórias, conectores e voz por persona. Troque de especialista em um clique.'
   },
   {
-    icon: <Globe className="size-5" />,
+    icon: <Globe />,
     title: 'Pesquisa na web',
     text: 'DuckDuckGo, Brave, Exa e Tavily, com ordem e fallback configuráveis.'
   },
   {
-    icon: <ShieldCheck className="size-5" />,
-    title: 'Sync ponta a ponta',
-    text: 'Conversas, provedores e memórias em todos os dispositivos — cifrados antes de sair deles.'
+    icon: <CalendarClock />,
+    title: 'Agendamentos',
+    text: 'Lembretes e tools num horário, daqui a pouco ou a cada X minutos. O agente agenda, você aprova.'
   },
   {
-    icon: <Server className="size-5" />,
-    title: 'Self-host',
-    text: 'Rode o seu servidor de sync com Docker Compose. O app conecta em qualquer instância.'
-  }
-]
-
-const SHOTS: {
-  src: string
-  title: string
-  text: string
-  group: 'Voz' | 'Agente' | 'Configurações'
-}[] = [
-  {
-    src: shotCall,
-    group: 'Voz',
-    title: 'Chamada de voz',
-    text: 'O agente roda o terminal enquanto vocês conversam; a chamada fica marcada no chat.'
+    icon: <CloudSun />,
+    title: 'Tempo e lugares',
+    text: 'Previsão do tempo sem chave (Open-Meteo) ou pelo Google, e lugares próximos pelo Google Maps.'
   },
   {
-    src: shotDictation,
-    group: 'Voz',
-    title: 'Ditado',
-    text: 'O texto aparece enquanto você fala, direto no campo de mensagem.'
+    icon: <FolderOpen />,
+    title: 'Arquivos ao lado',
+    text: 'Markdown, imagens, vídeos e PDFs que o agente apresenta abrem ao lado da conversa. `@` menciona arquivos.'
   },
   {
-    src: shotVoiceSettings,
-    group: 'Voz',
-    title: 'Vozes e parâmetros',
-    text: 'ElevenLabs por WebSocket, formato de saída e voice settings — tudo exposto.'
-  },
-  {
-    src: shotGpu,
-    group: 'Voz',
-    title: 'Modelos locais na GPU',
-    text: 'Checagem do hardware, motores sob demanda e o servidor local que se desliga sozinho.'
-  },
-  {
-    src: shotPersona,
-    group: 'Voz',
-    title: 'Voz por persona',
-    text: 'Modelo da chamada, prompt complementar e se o agente pode desligar.'
-  },
-  {
-    src: shotChat,
-    group: 'Agente',
-    title: 'Chat com agente',
-    text: 'Shell aguardando aprovação, sub-comando a sub-comando.'
-  },
-  {
-    src: shotQueue,
-    group: 'Agente',
-    title: 'Fila de aprovações',
-    text: 'Vários subagentes pedindo ao mesmo tempo: "1 de 3", um de cada vez.'
-  },
-  {
-    src: shotAsk,
-    group: 'Agente',
-    title: 'Questionário do agente',
-    text: 'O agente pergunta com opções, ícones e imagens — sempre há "Outro".'
-  },
-  {
-    src: shotFile,
-    group: 'Agente',
-    title: 'Arquivos ao lado do chat',
-    text: 'Relatórios, imagens e PDFs que o agente apresenta abrem no painel, ao lado da conversa.'
-  },
-  {
-    src: shotConnectors,
-    group: 'Agente',
-    title: 'Conectores MCP',
-    text: 'Tools de um servidor MCP no chat — e o formulário quando o conector pede dados.'
-  },
-  {
-    src: shotMemory,
-    group: 'Agente',
-    title: 'Memória',
-    text: 'Busca, leitura e gravação de memórias direto no chat, por coleção.'
-  },
-  {
-    src: shotChatConfig,
-    group: 'Configurações',
-    title: 'Configurações do chat',
-    text: 'Modelo, chat, tools, memória e voz em páginas — o principal na frente, o detalhe um clique abaixo.'
-  },
-  {
-    src: shotPersonaPages,
-    group: 'Configurações',
-    title: 'Personas',
-    text: 'Os mesmos campos do chat, com um resumo de cada página.'
-  },
-  {
-    src: shotLists,
-    group: 'Configurações',
-    title: 'Whitelist e blacklist',
-    text: 'Teste um comando e veja o veredito de cada sub-comando de `a && b | c`.'
+    icon: <Cpu />,
+    title: 'Voz 100% local',
+    text: 'Kokoro e whisper.cpp na CPU, ou XTTS-v2, Qwen3-TTS e faster-whisper na GPU, com vozes clonadas.'
   }
 ]
 
@@ -332,10 +156,7 @@ const SHOTS: {
 function withCode(text: string): ReactNode {
   return text.split(/`([^`]+)`/).map((part, i) =>
     i % 2 ? (
-      <code
-        key={i}
-        className="rounded border border-border bg-elevated px-1 py-px font-mono text-[0.88em] text-[#e9d5ff]"
-      >
+      <code key={i} className="rounded-[4px] bg-hover px-1 py-px font-mono text-[0.88em] text-fg">
         {part}
       </code>
     ) : (
@@ -346,42 +167,33 @@ function withCode(text: string): ReactNode {
 
 function Section({
   id,
-  index,
-  eyebrow,
   title,
   intro,
   children,
   className
 }: {
   id?: string
-  index: string
-  eyebrow: string
   title: ReactNode
   intro?: ReactNode
   children: ReactNode
   className?: string
 }) {
   return (
-    <section id={id} className={cx('relative scroll-mt-16 px-4 py-20 sm:px-8 sm:py-28', className)}>
+    <section
+      id={id}
+      className={cx('relative isolate scroll-mt-16 px-4 py-20 sm:px-6 sm:py-28', className)}
+    >
       <div className="mx-auto max-w-6xl">
-        <p
-          data-reveal
-          className="flex items-center gap-3 font-mono text-[12px] tracking-[0.18em] text-accent-strong uppercase"
-        >
-          <span className="text-faint">{index}</span>
-          <span className="h-px w-8 bg-accent/50" />
-          {eyebrow}
-        </p>
         <h2
           data-reveal
-          className="mt-4 max-w-3xl text-[30px] leading-[1.08] font-semibold tracking-[-0.03em] text-balance sm:text-[46px]"
+          className="max-w-3xl text-[34px] leading-[1.04] font-semibold tracking-[-0.035em] text-balance sm:text-[52px]"
         >
           {title}
         </h2>
         {intro && (
           <p
             data-reveal
-            className="mt-5 max-w-2xl text-[15.5px] leading-relaxed text-muted sm:text-[17px]"
+            className="mt-5 max-w-2xl text-[16px] leading-relaxed text-muted sm:text-[17.5px]"
           >
             {intro}
           </p>
@@ -392,41 +204,222 @@ function Section({
   )
 }
 
-function WindowFrame({
-  src,
-  alt,
+/** Cartão de vidro do bento: título, texto e uma vista ao vivo. */
+function BentoCard({
+  title,
+  text,
+  children,
   className,
-  eager
+  id
 }: {
-  src: string
-  alt: string
+  title: string
+  text: ReactNode
+  children?: ReactNode
   className?: string
-  eager?: boolean
+  id?: string
 }) {
   return (
-    <div
+    <article
+      id={id}
+      data-reveal
       className={cx(
-        'overflow-hidden rounded-xl border border-border-strong bg-surface shadow-modal',
+        'lp-glass lp-edge flex scroll-mt-24 flex-col gap-5 overflow-hidden rounded-[24px] p-5 sm:p-6',
         className
       )}
     >
-      <div className="flex items-center gap-1.5 border-b border-border bg-elevated px-3 py-2">
-        <span className="size-2.5 rounded-full bg-[#3a3a44]" />
-        <span className="size-2.5 rounded-full bg-[#3a3a44]" />
-        <span className="size-2.5 rounded-full bg-[#3a3a44]" />
+      <div>
+        <h3 className="text-[19px] font-semibold tracking-[-0.015em]">{title}</h3>
+        <p className="mt-1.5 max-w-xl text-[14.5px] leading-relaxed text-muted">{text}</p>
       </div>
-      <img
-        src={src}
-        alt={alt}
-        width={1600}
-        height={975}
-        loading={eager ? 'eager' : 'lazy'}
-        decoding="async"
-        className="block h-auto w-full"
-      />
+      {children}
+    </article>
+  )
+}
+
+// ---------- vistas ao vivo do bento ----------
+
+const SUBAGENTS = [
+  { title: 'Mapear usos do parser', model: 'Haiku 5.5', at: 1500 },
+  { title: 'Ler a especificação do SSE', model: 'Sonnet 5.5', at: 2700 },
+  { title: 'Rodar a suíte inteira', model: 'Haiku 5.5', at: 3800 }
+]
+
+function SubagentsView() {
+  const [ref, inView] = useInView<HTMLDivElement>()
+  const [tick, setTick] = useState(0)
+  const [cycle, setCycle] = useState(0)
+  useEffect(() => {
+    if (!inView) return
+    const t0 = Date.now()
+    const id = setInterval(() => {
+      const ms = Date.now() - t0
+      if (ms > 7200) setCycle((c) => c + 1)
+      else setTick(ms)
+    }, 120)
+    return () => clearInterval(id)
+  }, [inView, cycle])
+  const all = SUBAGENTS.every((s) => tick >= s.at)
+  return (
+    <div ref={ref} className="mt-auto space-y-1.5" aria-hidden>
+      {SUBAGENTS.map((s) => {
+        const ok = tick >= s.at
+        return (
+          <div key={s.title} className="flex h-10 items-center gap-2.5 rounded-xl bg-hover px-3">
+            <Bot className="size-4 shrink-0 text-subtle" />
+            <span className="min-w-0 flex-1 truncate text-[13px] text-fg">{s.title}</span>
+            <span className="hidden h-5 shrink-0 items-center rounded-full bg-hover px-2 text-[11px] text-muted sm:inline-flex">
+              {s.model}
+            </span>
+            {ok ? (
+              <Check className="size-4 shrink-0 text-success" />
+            ) : (
+              <Loader2 className="size-4 shrink-0 animate-spin text-subtle" />
+            )}
+          </div>
+        )
+      })}
+      <p
+        className={cx(
+          'flex items-center gap-2 px-1 pt-1 text-[12.5px] transition-opacity duration-500',
+          all ? 'text-muted opacity-100' : 'opacity-0'
+        )}
+      >
+        <span className="size-1.5 rounded-full bg-accent-strong" />O agente principal acordou com 3
+        resultados.
+      </p>
     </div>
   )
 }
+
+const CALL_LINES = [
+  'Roda os testes de novo e me fala o resultado.',
+  'Hmm, deixa eu ver aqui…',
+  'Passaram os 13. Quer que eu abra o PR?'
+]
+
+function VoiceView() {
+  const [ref, inView] = useInView<HTMLDivElement>()
+  const [n, setN] = useState(0)
+  const [secs, setSecs] = useState(159)
+  useEffect(() => {
+    if (!inView) return
+    const a = setInterval(() => setN((x) => (x + 1) % CALL_LINES.length), 2600)
+    const b = setInterval(() => setSecs((x) => x + 1), 1000)
+    return () => {
+      clearInterval(a)
+      clearInterval(b)
+    }
+  }, [inView])
+  const agent = n > 0
+  return (
+    <div ref={ref} className="mt-auto space-y-3" aria-hidden>
+      <p key={n} className="ld-in min-h-[44px] text-[15px] leading-snug text-fg">
+        <span className="mr-1.5 text-[12px] text-subtle">{agent ? 'Agente' : 'Você'}</span>“
+        {CALL_LINES[n]}”
+      </p>
+      <div className="flex h-11 items-center gap-3 rounded-full bg-hover pr-1.5 pl-4">
+        <span
+          className={cx(
+            'lp-wave flex h-4 items-center gap-[3px]',
+            agent ? 'text-accent-strong' : 'text-success'
+          )}
+        >
+          {[0.9, 0.5, 1, 0.65, 0.85, 0.4, 0.75].map((h, i) => (
+            <span key={i} style={{ height: `${h * 100}%`, animationDelay: `${i * 0.11}s` }} />
+          ))}
+        </span>
+        <span className="text-[13px] text-fg">{agent ? 'Falando…' : 'Ouvindo…'}</span>
+        <span className="font-mono text-[12px] text-subtle tabular-nums">
+          {String(Math.floor(secs / 60)).padStart(2, '0')}:{String(secs % 60).padStart(2, '0')}
+        </span>
+        <span className="ml-auto flex h-8 items-center gap-1.5 rounded-full bg-danger/15 px-3 text-[12.5px] font-medium text-danger">
+          <PhoneOff className="size-3.5" /> Encerrar
+        </span>
+      </div>
+    </div>
+  )
+}
+
+function SubscriptionView() {
+  return (
+    <div className="grid gap-4 lg:grid-cols-[1fr_1.05fr] [&>*]:min-w-0">
+      <ul className="space-y-1">
+        {ENGINES.map((e) => (
+          <li key={e.name} className="rounded-xl px-1 py-2">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+              <h3 className="text-[15px] font-semibold">{e.name}</h3>
+              <span className="text-[12px] text-subtle">{withCode(e.how)}</span>
+            </div>
+            <p className="mt-0.5 text-[13.5px] leading-relaxed text-muted">{e.text}</p>
+          </li>
+        ))}
+      </ul>
+      {/* o seletor de modelo e a cota, como no campo de mensagem do app */}
+      <div className="flex flex-col justify-end gap-2">
+        <div className="rounded-card bg-elevated p-3 shadow-popover" aria-hidden>
+          <p className="text-[12.5px] text-subtle">Modelo</p>
+          <div className="field mt-1.5 flex items-center gap-1.5">
+            <span className="text-subtle">Claude Code</span>
+            <span className="text-faint">·</span>
+            <span className="text-fg">Claude Opus 5.5</span>
+            <ChevronDown className="ml-auto size-4 text-subtle" />
+          </div>
+          <p className="mt-1.5 text-[12px] text-subtle">1M ctx · tools</p>
+          <p className="mt-3 text-[12.5px] text-fg">
+            Raciocínio <span className="font-mono text-[11.5px] text-subtle">reasoning_effort</span>
+          </p>
+          <div className="seg mt-1.5 flex w-full">
+            {['padrão', 'low', 'medium', 'high', 'max'].map((x) => (
+              <span key={x} className="seg-item flex-1 px-1" data-selected={x === 'high'}>
+                {x}
+              </span>
+            ))}
+          </div>
+          <p className="mt-2 flex items-center gap-1 text-[12.5px] text-muted">
+            Mais opções do modelo <ChevronRight className="size-3.5 text-subtle" />
+          </p>
+        </div>
+        <div className="flex h-11 items-center gap-2 rounded-card border border-border-strong bg-surface px-2">
+          <span className="flex h-7 shrink-0 items-center gap-1.5 rounded-full bg-hover px-2.5 text-[12px] whitespace-nowrap">
+            <span className="text-subtle">Claude Code</span>
+            <span className="font-medium text-fg">Opus 5.5</span>
+          </span>
+          <span className="ml-auto truncate text-[12px] text-subtle">
+            sessão 38%<span className="hidden sm:inline"> · semana 61%</span>
+          </span>
+          <QuotaRings session={38} week={61} className="size-5" />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+const CONNECTORS = [
+  { name: 'github', how: 'remoto · OAuth', tools: 12 },
+  { name: 'postgres', how: 'local · stdio', tools: 4 },
+  { name: 'linear', how: 'remoto · OAuth', tools: 9 },
+  { name: 'filesystem', how: 'local · stdio', tools: 7 }
+]
+
+function ConnectorsView() {
+  return (
+    <div className="mt-auto space-y-1.5" aria-hidden>
+      {CONNECTORS.map((c) => (
+        <div key={c.name} className="flex h-10 items-center gap-2.5 rounded-xl bg-hover px-3">
+          <Plug className="size-4 shrink-0 text-subtle" />
+          <span className="font-mono text-[12.5px] text-fg">{c.name}</span>
+          <span className="min-w-0 truncate text-[12px] text-subtle">{c.how}</span>
+          <span className="ml-auto shrink-0 text-[12px] text-subtle tabular-nums">
+            {c.tools} tools
+          </span>
+          <span className="size-1.5 shrink-0 rounded-full bg-success" />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+// ---------- download ----------
 
 function osLabel(os: OS): string {
   return os === 'windows' ? 'Windows' : os === 'mac' ? 'macOS' : os === 'linux' ? 'Linux' : ''
@@ -440,49 +433,33 @@ function primaryAsset(os: OS, r: Release | null): Asset | undefined {
   return undefined
 }
 
+const PILL =
+  'press inline-flex h-11 items-center justify-center gap-2 rounded-full px-5 text-[14.5px] font-medium whitespace-nowrap'
+
 function DownloadCta({
   os,
   release,
-  downloadUrl,
-  center
+  downloadUrl
 }: {
   os: OS
   release: Release | null
   downloadUrl: string
-  center?: boolean
 }) {
   const desktop = os === 'windows' || os === 'mac' || os === 'linux'
   const asset = primaryAsset(os, release)
   const href = asset?.url ?? release?.pageUrl ?? downloadUrl
   return (
-    <div
-      className={cx(
-        'flex flex-col items-center gap-3 sm:flex-row sm:justify-center',
-        !center && 'lg:justify-start'
-      )}
-    >
+    <div className="flex flex-col items-stretch justify-center gap-2.5 sm:flex-row sm:items-center">
       <a
         href={desktop ? href : '#download'}
-        className="glow-ring w-full rounded-lg sm:w-auto"
+        className={cx(PILL, 'bg-action text-on-action hover:bg-action-hover')}
         {...(desktop ? { rel: 'noopener' } : {})}
       >
-        <Button
-          variant="primary"
-          size="lg"
-          className="w-full sm:w-auto"
-          icon={<Download className="size-4" />}
-        >
-          {desktop ? `Baixar para ${osLabel(os)}` : 'Baixar o app'}
-        </Button>
+        <Download className="size-4" />
+        {desktop ? `Baixar para ${osLabel(os)}` : 'Baixar o app'}
       </a>
-      <a href="#download" className="w-full sm:w-auto">
-        <Button
-          size="lg"
-          variant="secondary"
-          className="w-full bg-elevated/60 backdrop-blur sm:w-auto"
-        >
-          Todas as plataformas
-        </Button>
+      <a href="#download" className={cx(PILL, 'lp-pill text-fg hover:bg-hover')}>
+        Todas as plataformas
       </a>
     </div>
   )
@@ -493,15 +470,15 @@ function AssetLink({ asset, label, fallback }: { asset?: Asset; label: string; f
     <a
       href={asset?.url ?? fallback}
       rel="noopener"
-      className="group flex items-center justify-between gap-3 rounded-lg border border-border bg-bg/50 px-3 py-2.5 text-sm transition-colors hover:border-accent/40 hover:bg-accent-soft"
+      className="group flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 hover:bg-hover"
     >
       <span className="min-w-0">
-        <span className="block font-medium text-fg">{label}</span>
+        <span className="block text-[14px] font-medium text-fg">{label}</span>
         <span className="block truncate font-mono text-[11.5px] text-subtle">
           {asset ? `${asset.name} · ${formatBytes(asset.size)}` : 'na página de releases'}
         </span>
       </span>
-      <Download className="size-4 shrink-0 text-subtle transition-transform group-hover:translate-y-0.5 group-hover:text-accent-strong" />
+      <Download className="size-4 shrink-0 text-subtle transition-transform group-hover:translate-y-0.5 group-hover:text-fg" />
     </a>
   )
 }
@@ -546,43 +523,49 @@ function Downloads({
   ]
   return (
     <>
-      {(os === 'android' || os === 'ios') && (
-        <p className="mb-6 flex items-center gap-2 rounded-xl border border-border bg-surface px-4 py-3 text-sm text-muted">
-          <Smartphone className="size-4 shrink-0 text-accent-strong" />O ClearChat é um app desktop
-          — baixe no computador. Pelo celular você já pode usar o painel da conta.
-        </p>
-      )}
       <div className="grid gap-4 md:grid-cols-3 [&>*]:min-w-0">
         {cards.map((c, k) => (
-          <SpotCard
+          <div
             key={c.os}
             data-reveal
             style={{ transitionDelay: `${k * 70}ms` }}
             className={cx(
-              'rounded-2xl border bg-surface/80 p-5 backdrop-blur',
-              os === c.os
-                ? 'border-accent/40 shadow-[0_0_0_1px_rgb(139_92_246/0.15),0_20px_60px_-30px_rgb(139_92_246/0.6)]'
-                : 'border-border'
+              'lp-glass flex flex-col rounded-[24px] p-3',
+              os === c.os && 'lp-edge ring-1 ring-accent/40'
             )}
           >
-            <div className="flex items-center justify-between">
-              <h3 className="flex items-center gap-2 text-[16px] font-semibold">
+            <div className="flex items-center justify-between px-3 pt-2">
+              <h3 className="flex items-center gap-2 text-[17px] font-semibold">
                 <Laptop className="size-4 text-subtle" /> {c.title}
               </h3>
               {os === c.os && (
-                <span className="rounded-md bg-accent-soft px-1.5 py-0.5 text-[11px] font-medium text-accent-strong">
+                <span className="inline-flex h-5 items-center rounded-full bg-accent-soft px-2 text-[11px] font-medium text-accent-strong">
                   seu sistema
                 </span>
               )}
             </div>
-            <p className="mt-1 mb-4 text-[13px] text-subtle">{c.note}</p>
-            <div className="space-y-2">
+            <p className="mt-0.5 mb-2 px-3 text-[13px] text-subtle">{c.note}</p>
+            <div className="space-y-0.5">
               {c.links.map((l) => (
                 <AssetLink key={l.label} label={l.label} asset={l.asset} fallback={page} />
               ))}
             </div>
-          </SpotCard>
+          </div>
         ))}
+      </div>
+      <div
+        data-reveal
+        className="lp-glass mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[20px] px-6 py-4"
+      >
+        <Smartphone className="size-4 text-subtle" />
+        <h3 className="text-[15px] font-semibold">Android</h3>
+        <span className="inline-flex h-5 items-center rounded-full bg-hover px-2 text-[11px] font-medium text-muted">
+          em breve
+        </span>
+        <p className="min-w-0 flex-1 basis-64 text-[13.5px] text-subtle">
+          O app para celular está chegando. Até lá, o painel da conta funciona no navegador do
+          celular.
+        </p>
       </div>
       <p className="mt-6 text-center text-[13px] text-subtle">
         {release?.version ? (
@@ -608,9 +591,9 @@ function onAnchorClick(e: MouseEvent<HTMLDivElement>) {
   const href = a?.getAttribute('href')
   if (!href || !href.startsWith('#') || e.defaultPrevented || e.metaKey || e.ctrlKey) return
   e.preventDefault()
-  const el = href === '#topo' ? document.body : document.getElementById(href.slice(1))
   if (href === '#topo') window.scrollTo({ top: 0, behavior: 'smooth' })
-  else el?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  else
+    document.getElementById(href.slice(1))?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   history.replaceState(history.state, '', location.pathname + location.search + href)
 }
 
@@ -618,12 +601,9 @@ export default function Landing() {
   const { info, phase } = useSession()
   const [release, setRelease] = useState<Release | null>(null)
   const [os] = useState<OS>(() => detectOS())
-  const [shot, setShot] = useState(0)
   const [menu, setMenu] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
-  const heroRef = useRef<HTMLElement>(null)
-  const amp = useRef(0)
   const downloadUrl = info?.links.download || DEFAULT_RELEASES
   const name = info?.name ?? 'ClearChat'
   const signupOpen = !!info?.features.signupOpen
@@ -647,11 +627,11 @@ export default function Landing() {
   useEffect(() => {
     document.title =
       name === 'ClearChat'
-        ? 'ClearChat — chat com IA, agentes, voz e controle total'
+        ? 'ClearChat — claro por fora, poderoso por dentro'
         : `${name} · ClearChat`
   }, [name])
 
-  // cabeçalho transparente sobre o hero, vidro fosco depois de rolar
+  // cabeçalho transparente sobre o hero, vidro depois de rolar
   useEffect(() => {
     const on = () => setScrolled(window.scrollY > 12)
     on()
@@ -660,31 +640,29 @@ export default function Landing() {
   }, [])
 
   const nav = [
-    { href: '#voz', label: 'Voz' },
-    { href: '#assinaturas', label: 'Assinaturas' },
+    { href: '#transparencia', label: 'Transparência' },
     { href: '#recursos', label: 'Recursos' },
+    { href: '#galeria', label: 'Por dentro' },
     { href: '#sync', label: 'Sincronização' },
     { href: '#download', label: 'Download' },
     { href: '#self-host', label: 'Self-host' }
   ]
+  const ghostPill =
+    'press inline-flex h-9 items-center justify-center rounded-full px-4 text-[13.5px] font-medium text-muted hover:bg-hover hover:text-fg'
+  const actionPill =
+    'press inline-flex h-9 items-center justify-center rounded-full bg-action px-4 text-[13.5px] font-medium text-on-action hover:bg-action-hover'
   const authButtons = loggedIn ? (
-    <Link to="/app">
-      <Button variant="primary" size="sm">
-        Abrir painel
-      </Button>
+    <Link to="/app" className={actionPill}>
+      Abrir painel
     </Link>
   ) : (
     <>
-      <Link to="/login">
-        <Button variant="ghost" size="sm">
-          Entrar
-        </Button>
+      <Link to="/login" className={ghostPill}>
+        Entrar
       </Link>
       {signupOpen && (
-        <Link to="/signup">
-          <Button variant="primary" size="sm">
-            Criar conta
-          </Button>
+        <Link to="/signup" className={actionPill}>
+          Criar conta
         </Link>
       )}
     </>
@@ -697,35 +675,37 @@ export default function Landing() {
       data-page-root
       onClick={onAnchorClick}
     >
-      <CursorGlow />
       {/* ---------------- cabeçalho ---------------- */}
       <header
         className={cx(
-          'sticky top-0 z-40 border-b transition-colors duration-300',
+          'sticky top-0 z-40 transition-[background-color,border-color] duration-300',
           scrolled || menu
-            ? 'border-border/60 bg-bg/70 backdrop-blur-xl'
-            : 'border-transparent bg-transparent'
+            ? 'border-b border-border bg-[color-mix(in_srgb,var(--lp-bg)_72%,transparent)] backdrop-blur-xl'
+            : 'border-b border-transparent'
         )}
       >
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-8">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
           <a href="#topo" className="rounded-lg" aria-label={name}>
             <Wordmark name={name} />
           </a>
-          <nav className="hidden items-center gap-1 md:flex" aria-label="Seções">
+          <nav
+            className="lp-pill hidden items-center gap-0.5 rounded-full p-1 lg:flex"
+            aria-label="Seções"
+          >
             {nav.map((n) => (
               <a
                 key={n.href}
                 href={n.href}
-                className="rounded-lg px-3 py-1.5 text-sm text-muted transition-colors hover:bg-hover/70 hover:text-fg"
+                className="flex h-8 items-center rounded-full px-3.5 text-[13.5px] text-muted hover:bg-hover hover:text-fg"
               >
                 {n.label}
               </a>
             ))}
           </nav>
-          <div className="hidden items-center gap-2 md:flex">
+          <div className="hidden items-center gap-1 md:flex">
             <a
               href={REPO_URL}
-              className="rounded-lg p-2 text-muted hover:bg-hover hover:text-fg"
+              className="press flex size-9 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-fg"
               aria-label="GitHub"
               rel="noopener"
             >
@@ -734,7 +714,7 @@ export default function Landing() {
             {authButtons}
           </div>
           <button
-            className="rounded-lg border border-border bg-bg/50 p-2 text-muted backdrop-blur md:hidden"
+            className="lp-pill flex size-9 items-center justify-center rounded-full text-muted md:hidden"
             onClick={() => setMenu((m) => !m)}
             aria-label="Menu"
             aria-expanded={menu}
@@ -744,13 +724,13 @@ export default function Landing() {
         </div>
         {menu && (
           <div className="animate-fade-in border-t border-border px-4 py-3 md:hidden">
-            <nav className="grid gap-1" aria-label="Seções">
+            <nav className="grid gap-0.5" aria-label="Seções">
               {nav.map((n) => (
                 <a
                   key={n.href}
                   href={n.href}
                   onClick={() => setMenu(false)}
-                  className="rounded-lg px-3 py-2 text-[15px] text-muted hover:bg-hover hover:text-fg"
+                  className="flex h-10 items-center rounded-xl px-3 text-[15px] text-muted hover:bg-hover hover:text-fg"
                 >
                   {n.label}
                 </a>
@@ -758,12 +738,12 @@ export default function Landing() {
               <a
                 href={REPO_URL}
                 rel="noopener"
-                className="rounded-lg px-3 py-2 text-[15px] text-muted hover:bg-hover hover:text-fg"
+                className="flex h-10 items-center rounded-xl px-3 text-[15px] text-muted hover:bg-hover hover:text-fg"
               >
                 GitHub
               </a>
             </nav>
-            <div className="mt-3 flex gap-2 border-t border-border pt-3 [&>a]:flex-1 [&>a>button]:w-full">
+            <div className="mt-3 flex gap-2 border-t border-border pt-3 [&>a]:flex-1">
               {authButtons}
             </div>
           </div>
@@ -771,351 +751,255 @@ export default function Landing() {
       </header>
 
       {/* ---------------- hero ---------------- */}
-      <section
-        id="topo"
-        ref={heroRef}
-        className="relative isolate -mt-[57px] flex min-h-[100svh] items-center overflow-hidden px-4 pt-[400px] pb-16 sm:px-8 lg:pt-24 lg:pb-20"
-      >
-        <div aria-hidden className="hero-grid absolute inset-0 -z-20" />
-        <Orb amp={amp} host={heroRef} className="absolute inset-0 -z-10 size-full" />
-        <div aria-hidden className="hero-fade absolute inset-x-0 bottom-0 -z-10 h-40" />
-        <div className="mx-auto grid w-full max-w-6xl items-end gap-10 lg:grid-cols-[1.08fr_1fr] lg:items-center [&>*]:min-w-0">
-          <div className="text-center lg:text-left">
-            <a
-              href="#assinaturas"
-              className="hero-in group inline-flex items-center gap-2 rounded-full border border-accent/30 bg-bg/60 py-1 pr-3 pl-1 text-[12.5px] text-muted backdrop-blur hover:border-accent/60 hover:text-fg"
-            >
-              <span className="rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-white">
-                Novo
-              </span>
+      <section id="topo" className="relative isolate px-4 pt-10 pb-8 sm:px-6 sm:pt-14">
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[1200px]">
+          {/* a faixa de luz atravessa o ícone no mesmo ângulo da faixa dentro do vidro */}
+          <div className="absolute top-[78px] left-1/2 size-0 sm:top-[98px]">
+            <div className="lp-beam" />
+            <div className="lp-beam lp-beam-core" />
+          </div>
+          <div
+            className="lp-light lp-light-violet"
+            style={{ left: '4%', top: 640, width: 560, height: 460 }}
+          />
+          <div
+            className="lp-light lp-light-cool"
+            style={{ right: '2%', top: 760, width: 520, height: 420 }}
+          />
+          <div
+            className="lp-light lp-light-warm"
+            style={{ left: '38%', top: 980, width: 420, height: 320 }}
+          />
+        </div>
+        <div className="mx-auto max-w-4xl text-center">
+          <AppIcon className="hero-in mx-auto size-[76px] drop-shadow-[0_10px_30px_rgb(0_0_0/0.35)] sm:size-[84px]" />
+          <a
+            href="#assinaturas"
+            className="hero-in lp-pill group mt-7 inline-flex h-8 items-center gap-2 rounded-full pr-3 pl-1 text-[12.5px] text-muted [animation-delay:60ms] hover:text-fg"
+          >
+            <span className="inline-flex h-6 items-center rounded-full bg-action px-2.5 text-[11px] font-semibold text-on-action">
+              Novo
+            </span>
+            <span className="sm:hidden">A sua assinatura do Claude e do ChatGPT</span>
+            <span className="hidden sm:inline">
               A sua assinatura do Claude, ChatGPT ou Antigravity
-              <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
-            </a>
-            <h1 className="hero-in mt-6 text-[40px] leading-[1.02] font-semibold tracking-[-0.04em] text-balance [animation-delay:80ms] sm:text-[60px] lg:text-[64px]">
-              O chat com IA que <span className="text-shimmer">mostra tudo</span> o que faz.
-            </h1>
-            <p className="hero-in mx-auto mt-6 max-w-xl text-[16px] leading-relaxed text-muted [animation-delay:160ms] sm:text-[18px] lg:mx-0">
-              Agentes com ferramentas sob a sua aprovação, subagentes, memória, skills e conectores
-              MCP — e voz: ligue para o seu agente e interrompa quando quiser. Qualquer provedor, a
-              assinatura que você já paga, ou tudo local. Você vê o que vai para o modelo.
-            </p>
-            <div className="hero-in mt-9 [animation-delay:240ms]">
-              <DownloadCta os={os} release={release} downloadUrl={downloadUrl} />
-            </div>
-            <p className="hero-in mt-4 text-[12.5px] text-subtle [animation-delay:300ms]">
-              {release?.version ? `Versão ${release.version} · ` : ''}grátis · código aberto · sem
-              conta obrigatória
-            </p>
+            </span>
+            <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
+          </a>
+          <h1 className="hero-in mt-5 text-[44px] leading-[1.0] font-semibold tracking-[-0.045em] text-balance [animation-delay:120ms] sm:text-[68px] lg:text-[80px]">
+            Claro por fora.
+            <br />
+            <span className="lp-spectrum-text">Poderoso por dentro.</span>
+          </h1>
+          <p className="hero-in mx-auto mt-5 max-w-[700px] text-[16.5px] leading-relaxed text-muted [animation-delay:180ms] sm:text-[18px]">
+            Um chat com IA que mostra cada passo do agente — e um agente que faz de verdade:
+            ferramentas com a sua aprovação, subagentes, memória, conectores MCP e voz. Com qualquer
+            provedor, a assinatura que você já paga ou tudo local.
+          </p>
+          <div className="hero-in mt-8 [animation-delay:240ms]">
+            <DownloadCta os={os} release={release} downloadUrl={downloadUrl} />
           </div>
-          <div className="hero-in flex flex-col items-center gap-4 [animation-delay:420ms] lg:items-end lg:self-end lg:pt-[44vh]">
-            <CallTicker amp={amp} />
-            <p className="hidden items-center gap-1.5 font-mono text-[11px] text-faint lg:flex">
-              <MousePointer2 className="size-3" /> mova o mouse · clique na esfera
-            </p>
-          </div>
+          <p className="hero-in mt-4 text-[12.5px] text-subtle [animation-delay:300ms]">
+            {release?.version ? `Versão ${release.version} · ` : ''}grátis · código aberto · sem
+            conta obrigatória
+          </p>
+        </div>
+        <div className="hero-in mx-auto mt-12 max-w-6xl [animation-delay:420ms] sm:mt-14">
+          <LiveDemo />
+          <p className="mt-4 text-center text-[13px] text-subtle">
+            Isto é o app de verdade, em HTML: abra um passo para ver o que ele fez, decida a
+            aprovação e passe o mouse nas faixas para ver tokens, cache e custo.
+          </p>
         </div>
       </section>
 
       {/* ---------------- letreiro ---------------- */}
-      <div className="border-y border-border/50 bg-surface/30 py-5 backdrop-blur">
+      <div className="py-8">
         <Marquee items={STACK} className="font-mono text-[13px] text-subtle" />
       </div>
-
-      {/* ---------------- voz ---------------- */}
-      <Section
-        id="voz"
-        index="01"
-        eyebrow="Voz"
-        title={
-          <>
-            Ligue para o seu agente. <span className="text-muted">Ele atende.</span>
-          </>
-        }
-        intro="Uma conversa de verdade, não um walkie-talkie: a transcrição começa enquanto você fala, a voz sai antes da resposta terminar e você pode interromper a qualquer momento — com as mesmas ferramentas e aprovações do chat."
-      >
-        <div className="grid items-start gap-8 lg:grid-cols-[1.05fr_1fr] [&>*]:min-w-0">
-          <div data-reveal>
-            <VoiceLab />
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {VOICE.map((v, k) => (
-              <SpotCard
-                key={v.title}
-                data-reveal
-                style={{ transitionDelay: `${k * 60}ms` }}
-                className="rounded-2xl border border-border bg-surface/70 p-4 backdrop-blur"
-              >
-                <div className="flex size-8 items-center justify-center rounded-lg bg-accent-soft text-accent-strong">
-                  {v.icon}
-                </div>
-                <h3 className="mt-3 text-[14.5px] font-semibold">{v.title}</h3>
-                <p className="mt-1 text-[13px] leading-relaxed text-muted">{v.text}</p>
-              </SpotCard>
-            ))}
-          </div>
-        </div>
-      </Section>
-
-      {/* ---------------- assinaturas ---------------- */}
-      <Section
-        id="assinaturas"
-        index="02"
-        eyebrow="Assinaturas"
-        title={
-          <>
-            Já paga uma assinatura? <span className="text-muted">Use aqui.</span>
-          </>
-        }
-        intro="Claude Code, ChatGPT e Antigravity entram como provedores, com as ferramentas, as aprovações, a memória e a voz do ClearChat. A cota fica à vista no campo de mensagem."
-      >
-        <div className="grid items-center gap-10 lg:grid-cols-[1fr_1.3fr] [&>*]:min-w-0">
-          <div className="space-y-3">
-            {ENGINES.map((e, k) => (
-              <SpotCard
-                key={e.name}
-                data-reveal
-                style={{ transitionDelay: `${k * 70}ms` }}
-                className="rounded-2xl border border-border bg-surface/70 p-5 backdrop-blur"
-              >
-                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                  <h3 className="text-[15.5px] font-semibold">{e.name}</h3>
-                  <span className="text-[12px] text-subtle">{withCode(e.how)}</span>
-                </div>
-                <p className="mt-1.5 text-[13.5px] leading-relaxed text-muted">{e.text}</p>
-              </SpotCard>
-            ))}
-            <p data-reveal className="px-1 pt-1 text-[12.5px] text-subtle">
-              Os motores rodam no computador onde o CLI está; os outros dispositivos acompanham pelo
-              sync.
-            </p>
-          </div>
-          <figure data-reveal>
-            <div className="overflow-hidden rounded-xl border border-border-strong bg-surface shadow-modal">
-              <img
-                src={shotSubscription}
-                alt="Campo de mensagem com o seletor de modelo e raciocínio aberto, a cota da assinatura em dois anéis e o contexto"
-                width={1540}
-                height={490}
-                loading="lazy"
-                decoding="async"
-                className="block h-auto w-full [mask-image:linear-gradient(to_right,transparent,black_14%)]"
-              />
-            </div>
-            <figcaption className="mt-4 flex gap-3 text-[13.5px] leading-relaxed text-muted">
-              <Gauge className="mt-0.5 size-4 shrink-0 text-accent-strong" />
-              <span>
-                Clique no modelo para trocar de modelo ou de raciocínio sem sair da conversa. Ao
-                lado, a cota: o anel de fora é a sessão e o de dentro, a semana — plano só semanal
-                mostra um anel. A hora da renovação fica na dica.
-              </span>
-            </figcaption>
-          </figure>
-        </div>
-      </Section>
-
-      {/* ---------------- recursos / aprovações ---------------- */}
-      <Section
-        id="recursos"
-        index="03"
-        eyebrow="Agente"
-        title="Um agente de verdade, sem perder o controle."
-        intro="Tudo o que o modelo faz passa por você: cada ferramenta tem uma política, e cada pedaço de um comando composto é julgado separadamente. Experimente — às vezes é você quem decide."
-        className="section-glow"
-      >
-        <div className="grid items-stretch gap-8 lg:grid-cols-[1.15fr_1fr] [&>*]:min-w-0">
-          <div data-reveal className="min-h-[420px]">
-            <ApprovalDemo />
-          </div>
-          <ul className="flex flex-col justify-center gap-6">
-            {[
-              {
-                icon: <ShieldCheck className="size-4" />,
-                title: 'Uma política por ferramenta',
-                text: 'Comandos, processos, páginas, busca, escrita de arquivos, delegação: sempre permitir, perguntar, listas ou Smart-Approve.'
-              },
-              {
-                icon: <Sparkles className="size-4" />,
-                title: 'Smart-Approve',
-                text: 'Um modelo juiz lê o contexto e libera o que é seguro. Na dúvida, ele pergunta para você.'
-              },
-              {
-                icon: <Terminal className="size-4" />,
-                title: 'Cada sub-comando conta',
-                text: 'Em `a && b | c`, whitelist e blacklist valem para cada parte — um `| sh` escondido não passa.'
-              }
-            ].map((p, k) => (
-              <li
-                key={p.title}
-                data-reveal
-                style={{ transitionDelay: `${k * 80}ms` }}
-                className="flex gap-4"
-              >
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border bg-elevated text-accent-strong">
-                  {p.icon}
-                </div>
-                <div>
-                  <h3 className="text-[15.5px] font-semibold">{p.title}</h3>
-                  <p className="mt-1 text-[14px] leading-relaxed text-muted">{withCode(p.text)}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <div className="mt-20 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {FEATURES.map((f, k) => (
-            <SpotCard
-              key={f.title}
-              data-reveal
-              style={{ transitionDelay: `${(k % 4) * 60}ms` }}
-              className={cx(
-                'rounded-2xl border border-border bg-surface/70 p-5 backdrop-blur sm:p-6',
-                f.wide && 'lg:col-span-2'
-              )}
-            >
-              <div className="flex size-9 items-center justify-center rounded-lg bg-accent-soft text-accent-strong">
-                {f.icon}
-              </div>
-              <h3 className="mt-4 text-[15px] font-semibold">{f.title}</h3>
-              <p className="mt-1.5 text-[13.5px] leading-relaxed text-muted">{withCode(f.text)}</p>
-            </SpotCard>
-          ))}
-        </div>
-      </Section>
 
       {/* ---------------- transparência ---------------- */}
       <Section
         id="transparencia"
-        index="04"
-        eyebrow="Transparência"
         title={
           <>
-            Nada de caixa-preta. <span className="text-muted">Veja o body exato.</span>
+            Nada escondido. <br className="hidden sm:block" />
+            <span className="text-subtle">Você vê o que vai para o modelo.</span>
           </>
         }
-        intro="Passe o mouse em cada pedaço do chat e veja no que ele vira na request — persona, memória, ferramentas, parâmetros. Custo, tokens e cache em cada resposta."
+        intro="Cada passo do agente fica no trilho, cada ferramenta mostra o que recebeu e o que devolveu, e “Ver request” abre o body exato — persona, memória, ferramentas, parâmetros. Tokens, cache e custo em cada resposta."
       >
+        <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+          <div
+            className="lp-light lp-light-cool"
+            style={{ right: '-6%', top: '30%', width: 560, height: 520 }}
+          />
+        </div>
         <div data-reveal>
           <RequestInspector />
         </div>
       </Section>
 
+      {/* ---------------- recursos ---------------- */}
+      <Section
+        id="recursos"
+        title={
+          <>
+            Simples de usar. <span className="text-subtle">Capaz de verdade.</span>
+          </>
+        }
+        intro="O agente roda comandos, lê e escreve arquivos, pesquisa, delega e lembra — sempre dentro da política que você definiu para cada ferramenta."
+      >
+        <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+          <div
+            className="lp-light lp-light-violet"
+            style={{ left: '-4%', top: '18%', width: 620, height: 560 }}
+          />
+          <div
+            className="lp-light lp-light-warm"
+            style={{ right: '4%', top: '52%', width: 460, height: 420 }}
+          />
+        </div>
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
+          <BentoCard
+            title="Ferramentas com aprovação"
+            text={
+              <>
+                Uma política por ferramenta — sempre, perguntar, listas ou Smart-Approve — e cada
+                pedaço de {withCode('`a && b | c`')} julgado separadamente: um {withCode('`| sh`')}{' '}
+                escondido não passa. Experimente.
+              </>
+            }
+            className="md:col-span-2 lg:row-span-2"
+          >
+            <div className="min-h-[330px] flex-1 sm:min-h-[400px]">
+              <ApprovalDemo />
+            </div>
+          </BentoCard>
+          <BentoCard
+            title="Subagentes"
+            text="Em paralelo, cada um com o seu modelo, em segundo plano. Quando terminam, acordam o agente principal."
+          >
+            <SubagentsView />
+          </BentoCard>
+          <BentoCard
+            id="voz"
+            title="Ligue para o seu agente"
+            text="A transcrição começa enquanto você fala, a voz sai antes da resposta terminar e você interrompe quando quiser — com as mesmas ferramentas do chat."
+          >
+            <VoiceView />
+          </BentoCard>
+          <BentoCard
+            id="assinaturas"
+            title="Use a assinatura que você já paga"
+            text="Claude Code, ChatGPT e Antigravity entram como provedores, com as ferramentas, a memória e a voz do ClearChat. A cota fica à vista no campo de mensagem."
+            className="md:col-span-2"
+          >
+            <SubscriptionView />
+          </BentoCard>
+          <BentoCard
+            title="Conectores MCP"
+            text="Servidores locais (stdio) ou remotos com login OAuth, importados do Claude Desktop e ligados por persona."
+          >
+            <ConnectorsView />
+          </BentoCard>
+        </div>
+
+        <ul className="mt-16 grid gap-x-10 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
+          {MORE.map((f, k) => (
+            <li
+              key={f.title}
+              data-reveal
+              style={{ transitionDelay: `${(k % 3) * 60}ms` }}
+              className="border-t border-border pt-5"
+            >
+              <h3 className="flex items-center gap-2.5 text-[15.5px] font-semibold [&>svg]:size-4 [&>svg]:text-subtle">
+                {f.icon}
+                {f.title}
+              </h3>
+              <p className="mt-2 text-[14px] leading-relaxed text-muted">{withCode(f.text)}</p>
+            </li>
+          ))}
+        </ul>
+      </Section>
+
       {/* ---------------- galeria ---------------- */}
       <Section
         id="galeria"
-        index="05"
-        eyebrow="Por dentro"
-        title="Minimalista por fora. Completo por dentro."
-        intro="Configurações em páginas, com busca: o principal de cada uma na frente, o detalhe um clique abaixo."
-        className="section-glow"
+        title={
+          <>
+            Por dentro. <span className="text-subtle">Tudo no lugar.</span>
+          </>
+        }
+        intro="Telas do app como elas são: aprovações, chamada de voz, perguntas do agente, arquivos, conectores e configurações — no tema do seu sistema."
       >
-        <div className="grid items-start gap-8 lg:grid-cols-[17rem_1fr] [&>*]:min-w-0">
-          <div
-            className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0"
-            role="tablist"
-            aria-label="Capturas de tela"
-          >
-            {SHOTS.map((s, i) => [
-              (i === 0 || SHOTS[i - 1].group !== s.group) && (
-                <span
-                  key={`g${s.group}`}
-                  className={cx(
-                    'hidden font-mono text-[11px] tracking-[0.16em] text-faint uppercase lg:block',
-                    i > 0 && 'mt-3'
-                  )}
-                >
-                  {s.group}
-                </span>
-              ),
-              <button
-                key={s.title}
-                role="tab"
-                aria-selected={shot === i}
-                onClick={() => setShot(i)}
-                className={cx(
-                  'relative shrink-0 rounded-xl border px-4 py-2.5 text-left transition-all lg:shrink',
-                  shot === i
-                    ? 'border-accent/40 bg-accent-soft shadow-[0_0_30px_-12px_rgb(139_92_246/0.8)]'
-                    : 'border-border bg-surface/70 hover:bg-hover'
-                )}
-              >
-                <span className="block text-sm font-medium whitespace-nowrap lg:whitespace-normal">
-                  {s.title}
-                </span>
-                <span className="mt-0.5 hidden text-[12.5px] leading-relaxed text-subtle lg:block">
-                  {withCode(s.text)}
-                </span>
-              </button>
-            ])}
-          </div>
-          <div data-reveal className="lg:sticky lg:top-24">
-            <Tilt>
-              <WindowFrame
-                key={shot}
-                className="animate-fade-in"
-                src={SHOTS[shot].src}
-                alt={`${SHOTS[shot].title}: ${SHOTS[shot].text}`}
-              />
-            </Tilt>
-            <p className="mt-3 text-center text-[13px] text-subtle lg:hidden">{SHOTS[shot].text}</p>
-          </div>
-        </div>
+        <Gallery />
       </Section>
 
       {/* ---------------- sync ---------------- */}
       <Section
         id="sync"
-        index="06"
-        eyebrow="Sincronização"
         title="Seus chats em todos os dispositivos. Legíveis só para você."
         intro={`Com uma conta em ${name}, conversas, provedores, personas, memórias e conectores sincronizam entre os seus computadores — cifrados ponta a ponta antes de sair de cada um. Digite abaixo: a cifragem é real, feita agora no seu navegador.`}
       >
+        <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+          <div
+            className="lp-light lp-light-violet"
+            style={{ left: '30%', top: '36%', width: 640, height: 420 }}
+          />
+        </div>
         <div data-reveal>
           <CryptoPlayground />
         </div>
-        <ul className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <ul className="mt-14 grid gap-x-10 gap-y-9 sm:grid-cols-2 lg:grid-cols-4">
           {[
             {
-              icon: <KeyRound className="size-4" />,
+              icon: <KeyRound />,
               title: 'A senha nunca sai do dispositivo',
               text: 'Ela deriva a chave (Argon2id) que abre os seus dados. O servidor guarda só envelopes AES-256-GCM.'
             },
             {
-              icon: <ShieldCheck className="size-4" />,
+              icon: <ShieldCheck />,
               title: 'Chave de recuperação',
               text: 'Gerada no seu navegador e mostrada uma única vez. Sem ela e sem a senha, ninguém lê nada.'
             },
             {
-              icon: <Terminal className="size-4" />,
+              icon: <Terminal />,
               title: 'O chat roda onde as ferramentas estão',
               text: 'Cada conversa executa num dispositivo; os outros assistem ao vivo e enviam comandos.'
             },
             {
-              icon: <Zap className="size-4" />,
-              title: 'Login sem senha',
-              text: 'Entrar é por código no e-mail; desbloquear é com a sua senha. Desconecte dispositivos quando quiser.'
+              icon: <Smartphone />,
+              title: 'No celular, em breve',
+              text: 'O app para Android está chegando. Até lá, o painel da conta funciona no navegador.'
             }
           ].map((p, k) => (
-            <li key={p.title} data-reveal style={{ transitionDelay: `${k * 70}ms` }}>
-              <div className="flex size-9 items-center justify-center rounded-lg border border-border bg-elevated text-accent-strong">
+            <li
+              key={p.title}
+              data-reveal
+              style={{ transitionDelay: `${k * 70}ms` }}
+              className="border-t border-border pt-5"
+            >
+              <h3 className="flex items-center gap-2.5 text-[15.5px] font-semibold [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-subtle">
                 {p.icon}
-              </div>
-              <h3 className="mt-3 text-[15px] font-semibold">{p.title}</h3>
-              <p className="mt-1 text-[13.5px] leading-relaxed text-muted">{p.text}</p>
+                {p.title}
+              </h3>
+              <p className="mt-2 text-[14px] leading-relaxed text-muted">{p.text}</p>
             </li>
           ))}
         </ul>
         {!loggedIn && (
-          <div className="mt-10 flex flex-col justify-center gap-2 sm:flex-row" data-reveal>
+          <div className="mt-12 flex flex-col justify-center gap-2.5 sm:flex-row" data-reveal>
             {signupOpen && (
-              <Link to="/signup">
-                <Button variant="primary" className="w-full sm:w-auto">
-                  Criar conta grátis
-                </Button>
+              <Link
+                to="/signup"
+                className={cx(PILL, 'bg-action text-on-action hover:bg-action-hover')}
+              >
+                Criar conta grátis
               </Link>
             )}
-            <Link to="/login">
-              <Button className="w-full sm:w-auto">Entrar</Button>
+            <Link to="/login" className={cx(PILL, 'lp-pill text-fg hover:bg-hover')}>
+              Entrar
             </Link>
           </div>
         )}
@@ -1124,11 +1008,8 @@ export default function Landing() {
       {/* ---------------- download ---------------- */}
       <Section
         id="download"
-        index="07"
-        eyebrow="Download"
         title="Baixe o ClearChat."
         intro="Funciona sozinho, sem conta. A sincronização é opcional e pode ser ligada depois nas configurações."
-        className="section-glow"
       >
         <Downloads release={release} downloadUrl={downloadUrl} os={os} />
       </Section>
@@ -1136,14 +1017,12 @@ export default function Landing() {
       {/* ---------------- self-host ---------------- */}
       <Section
         id="self-host"
-        index="08"
-        eyebrow="Self-host"
         title="Prefere o seu próprio servidor?"
         intro="O servidor de sync é código aberto e roda em qualquer máquina com Docker — inclusive na sua rede local, com ou sem domínio. No app: Configurações → Conta → Servidor → Self-host."
       >
         <div className="grid gap-8 lg:grid-cols-[1.2fr_1fr] [&>*]:min-w-0">
-          <div data-reveal className="glass overflow-hidden rounded-2xl">
-            <div className="flex items-center justify-between border-b border-border/70 px-4 py-2.5">
+          <div data-reveal className="lp-window lp-edge overflow-hidden rounded-[20px]">
+            <div className="flex items-center justify-between border-b border-border py-2 pr-2 pl-4">
               <span className="font-mono text-[12px] text-subtle">terminal</span>
               <CopyButton
                 text={`git clone ${SERVER_REPO_URL}.git && cd ClearChatWebsite\ncp .env.example .env   # PUBLIC_BASE_URL, segredos, SMTP\ndocker compose --profile edge up -d --build`}
@@ -1164,7 +1043,7 @@ export default function Landing() {
               <span className="caret" aria-hidden />
             </pre>
           </div>
-          <ul className="space-y-3 text-[14px] text-muted">
+          <ul className="space-y-3 text-[14.5px] text-muted">
             {[
               'Zero-knowledge também no seu servidor: ele nunca vê senhas nem conteúdo.',
               'Postgres + API FastAPI + este site, com painel admin só em 127.0.0.1.',
@@ -1195,27 +1074,32 @@ export default function Landing() {
       </Section>
 
       {/* ---------------- chamada final ---------------- */}
-      <section className="relative isolate overflow-hidden px-4 py-28 text-center sm:px-8 sm:py-36">
-        <div aria-hidden className="final-glow absolute inset-0 -z-10" />
-        <p
-          data-reveal
-          className="font-mono text-[12px] tracking-[0.18em] text-accent-strong uppercase"
+      <section className="relative isolate overflow-hidden px-4 py-28 text-center sm:px-6 sm:py-36">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 -z-10 [mask-image:linear-gradient(transparent,#000_30%,#000_70%,transparent)]"
         >
-          Código aberto · Windows, macOS e Linux
-        </p>
+          <div className="absolute top-1/2 left-1/2 size-0">
+            <div className="lp-beam" />
+          </div>
+        </div>
+        <AppIcon className="mx-auto size-14" />
         <h2
           data-reveal
-          className="mx-auto mt-5 max-w-3xl text-[36px] leading-[1.04] font-semibold tracking-[-0.04em] text-balance sm:text-[60px]"
+          className="mx-auto mt-6 max-w-3xl text-[38px] leading-[1.02] font-semibold tracking-[-0.045em] text-balance sm:text-[64px]"
         >
-          A IA trabalha. <span className="text-shimmer">Você vê tudo.</span>
+          A IA trabalha. <span className="lp-spectrum-text">Você vê tudo.</span>
         </h2>
-        <div data-reveal className="mt-10">
-          <DownloadCta os={os} release={release} downloadUrl={downloadUrl} center />
+        <p className="mt-4 text-[14px] text-subtle" data-reveal>
+          Código aberto · Windows, macOS e Linux
+        </p>
+        <div data-reveal className="mt-9">
+          <DownloadCta os={os} release={release} downloadUrl={downloadUrl} />
         </div>
       </section>
 
       {/* ---------------- rodapé ---------------- */}
-      <footer className="border-t border-border px-4 py-10 sm:px-8">
+      <footer className="border-t border-border px-4 py-10 sm:px-6">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-6 text-[13px] text-subtle sm:flex-row">
           <div className="flex items-center gap-2.5">
             <AppIcon className="size-6" />

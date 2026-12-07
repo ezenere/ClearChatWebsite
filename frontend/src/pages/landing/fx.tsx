@@ -1,73 +1,7 @@
-// Efeitos da landing: revelar ao rolar, cartões com holofote, inclinação 3D, texto que "decifra",
-// letreiro infinito e o brilho que segue o cursor.
-import {
-  type CSSProperties,
-  type HTMLAttributes,
-  type PointerEvent,
-  type ReactNode,
-  useEffect,
-  useRef,
-  useState
-} from 'react'
+// Efeitos da landing: texto que "decifra", letreiro infinito e número que conta.
+import { type CSSProperties, useEffect, useState } from 'react'
 import { cx } from '../../components/ui'
 import { prefersReducedMotion, useInView } from './hooks'
-
-function setSpot(e: PointerEvent<HTMLElement>) {
-  const el = e.currentTarget
-  const r = el.getBoundingClientRect()
-  el.style.setProperty('--sx', `${e.clientX - r.left}px`)
-  el.style.setProperty('--sy', `${e.clientY - r.top}px`)
-}
-
-/** Cartão com holofote: um brilho e uma borda iluminada seguem o cursor. */
-export function SpotCard({ className, children, ...rest }: HTMLAttributes<HTMLDivElement>) {
-  return (
-    <div {...rest} onPointerMove={setSpot} className={cx('spot', className)}>
-      {children}
-    </div>
-  )
-}
-
-/** Inclina o conteúdo em 3D na direção do cursor, com um reflexo. */
-export function Tilt({
-  children,
-  className,
-  max = 7
-}: {
-  children: ReactNode
-  className?: string
-  max?: number
-}) {
-  const ref = useRef<HTMLDivElement>(null)
-  const onMove = (e: PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType !== 'mouse' || prefersReducedMotion()) return
-    const el = ref.current
-    if (!el) return
-    const r = el.getBoundingClientRect()
-    const x = (e.clientX - r.left) / r.width - 0.5
-    const y = (e.clientY - r.top) / r.height - 0.5
-    el.style.setProperty('--rx', `${(-y * max).toFixed(2)}deg`)
-    el.style.setProperty('--ry', `${(x * max).toFixed(2)}deg`)
-    el.style.setProperty('--gx', `${(x + 0.5) * 100}%`)
-    el.style.setProperty('--gy', `${(y + 0.5) * 100}%`)
-    el.dataset.tilting = ''
-  }
-  const onLeave = () => {
-    const el = ref.current
-    if (!el) return
-    el.style.setProperty('--rx', '0deg')
-    el.style.setProperty('--ry', '0deg')
-    delete el.dataset.tilting
-  }
-  return (
-    <div className={cx('tilt-wrap', className)} onPointerMove={onMove} onPointerLeave={onLeave}>
-      <div ref={ref} className="tilt">
-        {children}
-        <div aria-hidden className="tilt-glare" />
-      </div>
-    </div>
-  )
-}
 
 const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=_-'
 
@@ -136,42 +70,6 @@ export function Marquee({ items, className }: { items: string[]; className?: str
       {row(true)}
     </div>
   )
-}
-
-/** Brilho violeta grande que acompanha o cursor pela página (só com mouse). */
-export function CursorGlow() {
-  const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!matchMedia('(pointer: fine)').matches || prefersReducedMotion()) return
-    const el = ref.current
-    if (!el) return
-    let x = innerWidth / 2
-    let y = innerHeight / 3
-    let tx = x
-    let ty = y
-    let raf = 0
-    const tick = () => {
-      x += (tx - x) * 0.12
-      y += (ty - y) * 0.12
-      el.style.transform = `translate3d(${x - 300}px, ${y - 300}px, 0)`
-      raf = Math.abs(tx - x) + Math.abs(ty - y) > 0.5 ? requestAnimationFrame(tick) : 0
-    }
-    const onMove = (e: globalThis.PointerEvent) => {
-      tx = e.clientX
-      ty = e.clientY
-      el.style.opacity = '1'
-      if (!raf) raf = requestAnimationFrame(tick)
-    }
-    const onOut = () => (el.style.opacity = '0')
-    addEventListener('pointermove', onMove, { passive: true })
-    document.documentElement.addEventListener('pointerleave', onOut)
-    return () => {
-      cancelAnimationFrame(raf)
-      removeEventListener('pointermove', onMove)
-      document.documentElement.removeEventListener('pointerleave', onOut)
-    }
-  }, [])
-  return <div ref={ref} aria-hidden className="cursor-glow" />
 }
 
 /** Número que conta até `to` quando aparece. */
