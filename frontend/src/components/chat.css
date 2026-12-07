@@ -1,0 +1,355 @@
+/*
+ * Conversa no painel (somente leitura), no desenho do chat do app — ClearChatDesktop/DESIGN.md §6 e
+ * src/renderer/src/styles/chat.css: balão só do usuário, resposta do agente direto na folha, passos
+ * sem caixa e o trilho do agente (regras em ../lib/rail.ts). Só tokens — nunca cor crua.
+ */
+
+/* mesma ordem de camadas do Tailwind (este arquivo vem num pedaço carregado depois do index.css; a
+   declaração repetida não muda nada, só garante a ordem se ele chegar antes) */
+@layer theme, base, components, utilities;
+
+@layer components {
+  /* ---------- Balões ---------- */
+
+  /* Usuário: à direita, cor do balão. Dentro dele os tokens de texto, borda e estado viram derivados
+     da cor do texto do balão — anexos e metadados continuam legíveis. */
+  .user-bubble {
+    --color-fg: var(--color-on-bubble);
+    --color-muted: color-mix(in srgb, var(--color-on-bubble) 86%, transparent);
+    --color-subtle: color-mix(in srgb, var(--color-on-bubble) 72%, transparent);
+    --color-faint: color-mix(in srgb, var(--color-on-bubble) 58%, transparent);
+    --color-accent-strong: var(--color-on-bubble);
+    --color-border: color-mix(in srgb, var(--color-on-bubble) 22%, transparent);
+    --color-border-strong: color-mix(in srgb, var(--color-on-bubble) 32%, transparent);
+    --color-hover: color-mix(in srgb, var(--color-on-bubble) 12%, transparent);
+    --color-active: color-mix(in srgb, var(--color-on-bubble) 18%, transparent);
+    background: var(--color-bubble);
+    color: var(--color-on-bubble);
+  }
+  .user-bubble ::selection {
+    background: color-mix(in srgb, var(--color-on-bubble) 30%, transparent);
+  }
+  /* Mensagem do lado do usuário criada pelo app (não digitada): mesmo formato, sem preenchimento,
+     contorno tracejado e texto `muted`. */
+  .synthetic-bubble {
+    border: 1px dashed var(--color-border-strong);
+    background: transparent;
+    color: var(--color-muted);
+  }
+  .user-bubble,
+  .synthetic-bubble {
+    max-width: min(92%, max(420px, 50%), 800px);
+    padding: 8px 12px;
+    border-radius: var(--radius-bubble);
+    font-size: 14px;
+    line-height: 1.65;
+    letter-spacing: -0.15px;
+    overflow-wrap: anywhere;
+  }
+
+  /* ---------- Passos (ferramentas, raciocínio, compactação…): SEM caixa ---------- */
+
+  .chat-step {
+    min-width: 0;
+  }
+  /* Cabeçalho = linha de 28 px: (chevron 12 fora do trilho), ícone 14 `subtle`, nome 13/500 `fg`,
+     resumo 13 `subtle`, estado à direita 12 px; hover `bg-hover` raio 8. */
+  .step-head {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    height: 28px;
+    align-items: center;
+    gap: 8px;
+    padding-inline: 8px;
+    border-radius: 8px;
+    font-size: 13px;
+    line-height: 18px;
+    text-align: left;
+    user-select: none;
+  }
+  .step-head:hover,
+  .step-head:focus-visible {
+    background: var(--color-hover);
+  }
+  .step-chevron {
+    width: 12px;
+    height: 12px;
+    flex-shrink: 0;
+    color: var(--color-faint);
+    transition: transform 150ms var(--ease-out-strong);
+  }
+  .step-chevron[data-open='true'] {
+    transform: rotate(90deg);
+  }
+  .step-icon {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    color: var(--color-subtle);
+  }
+  .step-name {
+    flex-shrink: 0;
+    font-weight: 500;
+    color: var(--color-fg);
+  }
+  .step-sum {
+    min-width: 0;
+    flex: 1 1 0%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--color-subtle);
+  }
+  /* Corpo aberto: recuado sob o chevron, linha de 1 px à esquerda, sem divisores internos. */
+  .step-body {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 10px;
+    margin: 2px 0 6px 13px;
+    padding: 4px 0 4px 12px;
+    border-left: 1px solid var(--color-border);
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--color-muted);
+  }
+  /* rótulo de seção dentro do corpo ("Argumentos", "Resultado") */
+  .step-label {
+    display: flex;
+    min-height: 24px;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--color-subtle);
+  }
+  /* Argumentos / saída: bloco de um tom só, sem borda (mono 12/18, até 220 px, rola). */
+  .step-block {
+    max-height: 220px;
+    overflow: auto;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: var(--color-control);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 18px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: var(--color-muted);
+  }
+
+  /* Marcador de sistema (chamada de voz): centralizado, 13 px `subtle`, sem linhas laterais. */
+  .chat-marker {
+    display: flex;
+    min-height: 24px;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin: 8px auto 16px;
+    max-width: min(680px, 100%);
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--color-subtle);
+    text-align: center;
+  }
+
+  /* Separador de dia: 13 px `subtle`, centralizado, sem linhas laterais. */
+  .day-sep {
+    display: flex;
+    height: 24px;
+    align-items: center;
+    justify-content: center;
+    margin: 8px 0 16px;
+    font-size: 13px;
+    color: var(--color-subtle);
+    user-select: none;
+  }
+
+  /* Aviso que flutua sobre a conversa (outra versão na tela): elevado + a sombra de popover do
+     esquema atual (a variável — o utilitário `shadow-popover` fixa os valores do escuro). */
+  .chat-banner {
+    background: color-mix(in srgb, var(--color-elevated) 94%, transparent);
+    box-shadow: var(--shadow-popover);
+    backdrop-filter: blur(24px);
+  }
+
+  /* Hora da mensagem: sempre à vista, 12 px `faint`. */
+  .msg-time {
+    flex-shrink: 0;
+    font-size: 12px;
+    color: var(--color-faint);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    cursor: default;
+    user-select: none;
+  }
+}
+
+/* Informações da chamada (modelo · tokens · custo · tempo): com mouse, só no hover/foco da faixa (ou
+   da resposta, no fim do trecho) — o espaço fica reservado, nada pula; no toque, sempre à vista. */
+@media (hover: hover) {
+  .meta-host .meta-reveal {
+    opacity: 0;
+    transition: opacity 120ms ease-out;
+  }
+  .meta-host:is(:hover, :focus-within) .meta-reveal {
+    opacity: 1;
+  }
+}
+
+/* ---------- Código (Markdown) ----------
+   Na folha (resposta do assistente): bloco de um tom só — `surface`, raio 12, sem borda — com o
+   cabeçalho (linguagem em pílula · Copiar). Dentro de um passo: `control`, e a tabela sem o anel. */
+.md .code-block {
+  margin: 12px 0;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--color-surface);
+}
+.md .code-block pre {
+  margin: 0;
+  padding: 6px 14px 12px;
+  border-radius: 0;
+  background: transparent;
+}
+.code-head {
+  display: flex;
+  height: 38px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 6px 0 12px;
+}
+.code-lang {
+  border-radius: 999px;
+  background: var(--color-hover);
+  padding: 0 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 18px;
+  color: var(--color-muted);
+}
+.chat-step .md .code-block {
+  background: var(--color-control);
+}
+.chat-step .md table {
+  box-shadow: none;
+}
+
+/* ---------- Trilho do agente (DESIGN §6 "Trilho"; regras em lib/rail.ts) ----------
+   Cada bloco de uma chamada (`.ri`: raciocínio, texto, tool…) fica na coluna do texto; a coluna do
+   trilho (20 px) é pendurada na margem esquerda, com a bolinha (7 px, centro a 14 px do topo = a linha
+   de 28 px do cabeçalho do passo) e a linha de 1 px: `data-up` = a linha chega de cima, `data-down` =
+   segue para baixo (bloco sem bolinha: as duas juntas, linha inteira ao lado). Entre chamadas, a faixa
+   `.ri-gap` (tracejada com `data-dashed`). */
+.ri {
+  --rail-w: 20px;
+  --dot-y: 14px;
+  position: relative;
+  margin-left: calc(-1 * var(--rail-w));
+  padding-left: var(--rail-w);
+}
+.ri::before {
+  content: '';
+  position: absolute;
+  left: 9.5px;
+  top: 0;
+  bottom: 0;
+  display: none;
+  width: 1px;
+  background: var(--color-border-strong);
+}
+.ri:is([data-up], [data-down])::before {
+  display: block;
+}
+.ri[data-dot]:not([data-up])::before {
+  top: var(--dot-y);
+}
+.ri[data-dot]:not([data-down])::before {
+  bottom: auto;
+  height: var(--dot-y);
+}
+/* 4 px entre blocos com bolinha (o 1º bloco de um trecho, sem linha chegando, respira 6 px: padding
+   da chamada — margem aqui colapsaria e cortaria a linha ao lado) */
+.ri[data-dot] {
+  padding-bottom: 4px;
+}
+.ri > * {
+  margin-block: 0;
+}
+.ri[data-kind='error'] {
+  padding-block: 4px;
+}
+/* texto, erro e as informações da chamada começam na coluna do ícone do passo (o cabeçalho do passo e
+   o do raciocínio têm 8 px de recuo antes do ícone; o hover deles começa antes) */
+.ri:is([data-kind='text'], [data-kind='files'], [data-kind='note'], [data-kind='error']),
+.ri.ri-gap,
+.ri.ri-foot {
+  padding-left: calc(var(--rail-w) + 8px);
+}
+.rail-dot {
+  position: absolute;
+  z-index: 1;
+  left: 6.5px;
+  top: 10.5px;
+  display: block;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--color-faint);
+}
+.ri > .rail-dot {
+  top: calc(var(--dot-y) - 3.5px);
+}
+/* a chamada que começa com a fala: bolinha vazada (contorno `faint`, miolo da folha), centrada na 1ª
+   linha do texto */
+.rail-dot.rail-dot-hollow {
+  background: var(--color-bg);
+  box-shadow: inset 0 0 0 1.5px var(--color-faint);
+}
+.ri[data-kind='text'] {
+  --dot-y: 17px;
+}
+/* faixa entre chamadas: informações da chamada de cima, hora sempre à direita; tracejada (traço 3,
+   espaço 3, a cor da linha) quando a linha passa por ali */
+.ri-gap {
+  padding-block: 6px;
+}
+.ri-gap[data-dashed]::before {
+  display: block;
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--color-border-strong) 0 3px,
+    transparent 3px 6px
+  );
+}
+.ri-foot {
+  padding-bottom: 4px;
+}
+
+/* a bolinha de uma tool fica no passo (`.step-dot`), na coluna do trilho; a cor diz o estado */
+.chat-step > .step-dot {
+  display: none;
+}
+.ri > .chat-step {
+  position: relative;
+}
+.ri > .chat-step > .step-dot {
+  position: absolute;
+  left: calc(-1 * var(--rail-w));
+  top: 0;
+  display: block;
+  width: var(--rail-w);
+  height: 28px;
+}
+.chat-step[data-step-status='ok'] > .step-dot .rail-dot {
+  background: var(--color-success);
+}
+.chat-step:is([data-step-status='error'], [data-step-status='denied']) > .step-dot .rail-dot {
+  background: var(--color-danger);
+}
+/* o corpo aberto do passo no trilho: sem a linha lateral própria (a do trilho segue ao lado) */
+.ri > .chat-step > .step-body {
+  margin: 2px 0 6px;
+  padding: 4px 0 4px 8px;
+  border-left: 0;
+}

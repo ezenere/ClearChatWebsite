@@ -1,5 +1,6 @@
 // Conversa (somente leitura): sessão principal + subagentes. Mostra o caminho ativo da árvore de versões
-// (§4.3.8) escolhido no app (`session.branchSel`); trocar de versão aqui é só na tela (§4.3.7).
+// (§4.3.8) escolhido no app (`session.branchSel`); trocar de versão aqui é só na tela (§4.3.7). Desenho
+// do chat do app (ClearChatDesktop/DESIGN.md §6): coluna de ~760 px com a margem esquerda para o trilho.
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { ArrowLeft, Bot, ChevronRight, GitBranch, Info, Trash2 } from 'lucide-react'
@@ -16,6 +17,9 @@ import { useAsync } from '../../lib/useAsync'
 import { useLiveRefresh } from '../../state/live'
 import { useSession } from '../../state/session'
 
+/** Coluna da conversa: ~760 px; no celular, 12 px a mais à esquerda para a coluna do trilho. */
+const COLUMN = 'mx-auto w-full max-w-[760px]'
+
 function Subagent({ view }: { view: SessionView }) {
   const [open, setOpen] = useState(false)
   const s = view.entry.plain
@@ -25,30 +29,36 @@ function Subagent({ view }: { view: SessionView }) {
     [view]
   )
   return (
-    <div className="rounded-2xl border border-border bg-surface/60">
+    <div>
       <button
-        className="flex w-full items-center gap-3 px-4 py-3 text-left"
+        className="group-row w-full text-left hover:bg-hover"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
       >
         <ChevronRight
-          className={cx('size-4 shrink-0 text-subtle transition-transform', open && 'rotate-90')}
+          className={cx(
+            'size-3.5 shrink-0 text-faint transition-transform duration-150',
+            open && 'rotate-90'
+          )}
+          aria-hidden
         />
-        <Bot className="size-4 shrink-0 text-accent-strong" />
+        <span className="icon-tile" aria-hidden>
+          <Bot />
+        </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium">{s.title || 'Subagente'}</p>
-          {s.task && <p className="truncate text-[12.5px] text-subtle">{s.task}</p>}
+          <p className="truncate text-[14px] text-fg">{s.title || 'Subagente'}</p>
+          {s.task && <p className="mt-0.5 truncate text-[13px] text-subtle">{s.task}</p>}
         </div>
-        <span className="hidden shrink-0 font-mono text-[11.5px] text-subtle sm:inline">
+        <span className="hidden max-w-[40%] shrink-0 truncate text-[12px] text-subtle sm:inline">
           {s.model}
         </span>
       </button>
       {open && (
-        <div className="border-t border-border px-4 py-4">
+        <div className="border-t border-border py-3 pr-4 pl-9 sm:pl-10">
           {path.length ? (
             <MessageList messages={path} />
           ) : (
-            <p className="text-sm text-subtle">Sem mensagens.</p>
+            <p className="text-[13px] text-subtle">Sem mensagens.</p>
           )}
         </div>
       )}
@@ -102,7 +112,7 @@ export default function ChatView() {
   const back = (
     <Link
       to="/app"
-      className="mb-5 inline-flex items-center gap-1.5 text-[13px] text-muted hover:text-fg"
+      className="-ml-1.5 mb-4 inline-flex h-7 items-center gap-1.5 rounded-lg px-1.5 text-[13px] text-subtle hover:bg-hover hover:text-fg"
     >
       <ArrowLeft className="size-3.5" /> Conversas
     </Link>
@@ -110,54 +120,58 @@ export default function ChatView() {
 
   if (loading && !data)
     return (
-      <>
+      <div className={COLUMN}>
         {back}
         <div className="py-16 text-center">
           <Spinner label="Decifrando a conversa…" />
         </div>
-      </>
+      </div>
     )
   if (error)
     return (
-      <>
+      <div className={COLUMN}>
         {back}
         <Alert tone="danger">{error}</Alert>
-      </>
+      </div>
     )
   if (!data)
     return (
-      <>
+      <div className={COLUMN}>
         {back}
-        <EmptyState icon={<Info className="size-5" />} title="Conversa não encontrada">
+        <EmptyState icon={<Info />} title="Conversa não encontrada">
           Ela pode ter sido apagada em outro dispositivo.
         </EmptyState>
-      </>
+      </div>
     )
 
   const chat = data.chat.plain
   const model = (chat.config?.model as string | undefined) ?? data.main?.entry.plain.model
   return (
-    <>
+    <div className={COLUMN}>
       {back}
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-4 border-b border-border pb-5">
+      <div className="mb-6 flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-[22px] font-semibold tracking-tight [overflow-wrap:anywhere] sm:text-2xl">
+          <h1 className="text-[21px] leading-tight font-semibold tracking-[-0.02em] [overflow-wrap:anywhere]">
             {chat.title || 'Sem título'}
           </h1>
-          <div className="mt-2 flex flex-wrap items-center gap-2 text-[12.5px] text-subtle">
-            {model && <Badge className="font-mono">{model}</Badge>}
-            {isVoiceCallDisabled(chat.config) && <Badge>Chamada de voz: desligada</Badge>}
-            <span title={formatDateTime(chat.updatedAt)}>
-              atualizada {relativeTime(chat.updatedAt)}
-            </span>
-            <span>· criada {formatDateTime(chat.createdAt)}</span>
+          <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5">
             <Badge tone="accent">somente leitura</Badge>
+            {isVoiceCallDisabled(chat.config) && <Badge>Chamada de voz: desligada</Badge>}
+            {/* metadados em texto corrido: cada item quebra inteiro (o "·" vai com o seguinte) */}
+            <span className="min-w-0 text-[12px] leading-5 text-subtle">
+              {model && <span className="[overflow-wrap:anywhere]">{model} </span>}
+              <span className="whitespace-nowrap" title={formatDateTime(chat.updatedAt)}>
+                {model && '· '}atualizada {relativeTime(chat.updatedAt)}
+              </span>{' '}
+              <span className="whitespace-nowrap">· criada {formatDateTime(chat.createdAt)}</span>
+            </span>
           </div>
         </div>
         <Button
           variant="danger-soft"
           size="sm"
-          icon={<Trash2 className="size-4" />}
+          className="-mr-2 shrink-0"
+          icon={<Trash2 />}
           onClick={() => setConfirm(true)}
         >
           Apagar
@@ -172,11 +186,11 @@ export default function ChatView() {
         <div
           role="status"
           data-testid="branch-banner"
-          className="sticky top-16 z-20 mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-accent/25 bg-surface/95 px-4 py-2.5 text-[13px] shadow-lg backdrop-blur lg:top-3"
+          className="chat-banner sticky top-16 z-20 mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl px-4 py-2.5 text-[13px] lg:top-3"
         >
           <GitBranch className="size-4 shrink-0 text-accent-strong" aria-hidden />
           <span className="text-muted">Você está vendo outra versão</span>
-          <span className="text-faint" aria-hidden>
+          <span className="hidden text-faint sm:inline" aria-hidden>
             ·
           </span>
           <button
@@ -188,24 +202,27 @@ export default function ChatView() {
           </button>
         </div>
       )}
-      {branches?.path.length ? (
-        <MessageList
-          messages={branches.path}
-          branches={{
-            info: (id) => siblingInfo(branches.tree, id),
-            onSelect: (parentKey, childId) =>
-              setLocal({ key: syncKey, sel: { ...overrides, [parentKey]: childId } })
-          }}
-        />
-      ) : (
-        <p className="text-sm text-subtle">Esta conversa não tem mensagens.</p>
-      )}
+      {/* a coluna do trilho fica pendurada na margem esquerda: no celular, 12 px a mais para ela */}
+      <div className="pl-3 sm:pl-0">
+        {branches?.path.length ? (
+          <MessageList
+            messages={branches.path}
+            branches={{
+              info: (id) => siblingInfo(branches.tree, id),
+              onSelect: (parentKey, childId) =>
+                setLocal({ key: syncKey, sel: { ...overrides, [parentKey]: childId } })
+            }}
+          />
+        ) : (
+          <p className="text-[13px] text-subtle">Esta conversa não tem mensagens.</p>
+        )}
+      </div>
       {data.subagents.length > 0 && (
         <section className="mt-10">
-          <h2 className="mb-3 text-[13px] font-medium tracking-wide text-subtle uppercase">
+          <h2 className="mb-3 text-[15px] font-semibold tracking-[-0.01em]">
             Subagentes ({data.subagents.length})
           </h2>
-          <div className="space-y-2">
+          <div className="group-card divide-y divide-border">
             {data.subagents.map((v) => (
               <Subagent key={v.entry.change.id} view={v} />
             ))}
@@ -229,6 +246,6 @@ export default function ChatView() {
           todos os seus dispositivos. Não dá para desfazer.
         </p>
       </ConfirmDialog>
-    </>
+    </div>
   )
 }
