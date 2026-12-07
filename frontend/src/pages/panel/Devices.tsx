@@ -1,7 +1,7 @@
 // Dispositivos (§6.6): listar, renomear, revogar (o atual = sair).
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { Globe, Laptop, Monitor, Pencil, RefreshCw, Smartphone, Trash2 } from 'lucide-react'
+import { Globe, Laptop, Monitor, Pencil, RefreshCw, Smartphone } from 'lucide-react'
 import { api } from '../../api'
 import type { DeviceInfo } from '../../api/types'
 import { toast } from '../../components/toast'
@@ -11,7 +11,9 @@ import {
   Button,
   ConfirmDialog,
   Field,
+  IconButton,
   Input,
+  ListRow,
   Modal,
   Spinner,
   cx
@@ -42,16 +44,16 @@ function DeviceIcon({ d }: { d: DeviceInfo }) {
           ? Laptop
           : Monitor
   return (
-    <div className="relative flex size-10 shrink-0 items-center justify-center rounded-xl bg-elevated text-muted">
-      <Icon className="size-5" />
+    <span className="icon-tile relative">
+      <Icon />
       <span
         className={cx(
-          'absolute -right-0.5 -bottom-0.5 size-3 rounded-full border-2 border-surface',
+          'absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full ring-2 ring-bg',
           d.online ? 'bg-success' : 'bg-faint'
         )}
         title={d.online ? 'Online' : 'Offline'}
       />
-    </div>
+    </span>
   )
 }
 
@@ -116,8 +118,9 @@ export default function Devices() {
           <Button
             size="sm"
             variant="ghost"
-            icon={<RefreshCw className="size-4" />}
+            icon={<RefreshCw />}
             onClick={() => void reload()}
+            aria-label="Recarregar"
           >
             <span className="hidden sm:inline">Recarregar</span>
           </Button>
@@ -133,62 +136,62 @@ export default function Devices() {
           <Spinner label="Carregando…" />
         </div>
       ) : (
-        <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-surface">
+        <ul className="group-card">
           {list.map((d) => (
-            <li
+            <ListRow
+              as="li"
               key={d.id}
-              className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-4 sm:flex-nowrap sm:px-5"
               data-testid="device-row"
-            >
-              <DeviceIcon d={d} />
-              <div className="min-w-0 flex-1 basis-[calc(100%-3.5rem)] sm:basis-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="truncate text-[15px] font-medium">{d.name}</p>
+              stack
+              tile={<DeviceIcon d={d} />}
+              title={
+                <>
+                  <span className="min-w-0 truncate">{d.name}</span>
                   {d.current && <Badge tone="accent">este dispositivo</Badge>}
                   {d.online && !d.current && <Badge tone="success">online</Badge>}
                   {d.push && <Badge>notificações</Badge>}
-                </div>
-                <p className="mt-0.5 text-[12.5px] text-subtle">
+                </>
+              }
+              description={
+                <>
                   {CLIENT[d.client] ?? d.client} · {PLATFORM[d.platform] ?? d.platform}
                   {d.app_version ? ` · v${d.app_version}` : ''}
-                </p>
-                <p className="mt-0.5 text-[12px] text-faint">
-                  {d.last_seen_at ? (
-                    <span title={formatDateTime(d.last_seen_at)}>
-                      visto {relativeTime(d.last_seen_at)}
-                    </span>
-                  ) : (
-                    'nunca visto'
-                  )}
-                  {d.last_ip ? ` · IP ${d.last_ip}` : ''} · desde {formatDateTime(d.created_at)}
-                </p>
-              </div>
-              <div className="ml-14 flex gap-1 sm:ml-0">
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  icon={<Pencil className="size-3.5" />}
-                  onClick={() => {
-                    setRenaming(d)
-                    setName(d.name)
-                  }}
-                >
-                  Renomear
-                </Button>
-                <Button
-                  size="sm"
-                  variant="danger-soft"
-                  icon={<Trash2 className="size-3.5" />}
-                  onClick={() => setRevoking(d)}
-                >
-                  {d.current ? 'Sair' : 'Desconectar'}
-                </Button>
-              </div>
-            </li>
+                </>
+              }
+              actions={
+                <>
+                  <IconButton
+                    size="sm"
+                    label="Renomear"
+                    className="max-sm:-ml-1.5"
+                    onClick={() => {
+                      setRenaming(d)
+                      setName(d.name)
+                    }}
+                  >
+                    <Pencil />
+                  </IconButton>
+                  <Button size="sm" variant="danger-soft" onClick={() => setRevoking(d)}>
+                    {d.current ? 'Sair' : 'Desconectar'}
+                  </Button>
+                </>
+              }
+            >
+              <p className="mt-0.5 text-[12px] leading-4 text-faint">
+                {d.last_seen_at ? (
+                  <span title={formatDateTime(d.last_seen_at)}>
+                    visto {relativeTime(d.last_seen_at)}
+                  </span>
+                ) : (
+                  'nunca visto'
+                )}
+                {d.last_ip ? ` · IP ${d.last_ip}` : ''} · desde {formatDateTime(d.created_at)}
+              </p>
+            </ListRow>
           ))}
         </ul>
       )}
-      <Alert tone="info" className="mt-5">
+      <Alert tone="info" className="mt-4">
         Desconectar não apaga o que o dispositivo já baixou e não troca a chave dos seus dados. Se
         um aparelho foi perdido, desconecte-o e troque a senha de criptografia.
       </Alert>

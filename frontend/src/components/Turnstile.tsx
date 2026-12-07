@@ -70,7 +70,8 @@ function RealTurnstile({ siteKey, action, cData, onToken, onError, className }: 
           sitekey: siteKey,
           action,
           cData,
-          theme: 'dark',
+          // segue o esquema do sistema, como o resto do site
+          theme: 'auto',
           language: 'pt-br',
           callback: (token: string) => cb.current.onToken(token),
           'expired-callback': () => cb.current.onToken(null),
@@ -103,18 +104,22 @@ function FakeTurnstile({ action, cData, onToken, className }: TurnstileProps) {
   return (
     <div
       className={cx(
-        'flex h-[65px] items-center justify-between gap-3 rounded-lg border border-dashed border-border-strong bg-elevated px-3',
+        'flex h-[65px] w-full items-center justify-between gap-3 rounded-lg bg-surface pr-2.5 pl-3',
         className
       )}
       data-testid="fake-turnstile"
     >
-      <span className="flex items-center gap-2 text-[13px] text-muted">
-        <ShieldCheck className={cx('size-4', done ? 'text-success' : 'text-subtle')} />
+      <span className="flex min-w-0 items-center gap-2 text-[13px] text-muted">
+        <ShieldCheck
+          aria-hidden
+          className={cx('size-4 shrink-0', done ? 'text-success' : 'text-subtle')}
+        />
         {done ? 'Verificado (simulado)' : 'Captcha simulado'}
       </span>
       <Button
         type="button"
         size="sm"
+        variant="secondary"
         disabled={done}
         onClick={() => {
           setDone(true)

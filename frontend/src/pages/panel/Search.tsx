@@ -1,9 +1,9 @@
 // Pesquisa na web: chaves de API dos buscadores (registro `setting webSearchApiKeys`, §4.3.2) e a ordem
 // configurada no app (`setting webSearchEngines`, só leitura aqui).
-import { useState, type FormEvent } from 'react'
+import { useId, useState, type FormEvent } from 'react'
 import { ExternalLink, Save } from 'lucide-react'
 import { toast } from '../../components/toast'
-import { Alert, Badge, Button, Card, Field, PasswordInput, Spinner } from '../../components/ui'
+import { Alert, Badge, Button, Card, PasswordInput, Spinner, cx } from '../../components/ui'
 import { matchesContext, type Entry } from '../../data/repo'
 import {
   API_ENGINES,
@@ -28,6 +28,51 @@ const ENGINE_LABEL: Record<string, string> = {
 interface EngineCfg {
   id: string
   enabled: boolean
+}
+
+/** Linha de card agrupado: nome do buscador + link do site à esquerda, campo da chave à direita. */
+function KeyRow({
+  label,
+  site,
+  placeholder,
+  value,
+  onChange
+}: {
+  label: string
+  site: string
+  placeholder: string
+  value: string
+  onChange: (v: string) => void
+}) {
+  const id = useId()
+  return (
+    <div className="group-row max-sm:flex-col max-sm:items-stretch max-sm:gap-2 max-sm:py-3">
+      <div className="min-w-0 flex-1">
+        <label htmlFor={id} className="block text-[14px] leading-5 font-medium text-fg">
+          {label}
+        </label>
+        <a
+          href={site}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-0.5 inline-flex items-center gap-1 rounded text-[13px] text-subtle hover:text-fg"
+        >
+          site <ExternalLink className="size-3" />
+        </a>
+      </div>
+      <div className="sm:w-[300px]">
+        <PasswordInput
+          id={id}
+          value={value}
+          onChange={(ev) => onChange(ev.target.value)}
+          placeholder={placeholder}
+          autoComplete="off"
+          spellCheck={false}
+          className="font-mono"
+        />
+      </div>
+    </div>
+  )
 }
 
 export default function Search() {
@@ -115,75 +160,61 @@ export default function Search() {
           <Spinner label="Decifrando configurações…" />
         </div>
       ) : (
-        <div className="space-y-5">
-          <Card title="Chaves de API" description="Deixe em branco para remover a chave.">
-            <form onSubmit={save} className="space-y-4">
+        <div className="space-y-8">
+          <form onSubmit={save}>
+            <Card title="Chaves de API" description="Deixe em branco para remover a chave." flush>
               {API_ENGINES.map((e) => (
-                <Field
+                <KeyRow
                   key={e.id}
                   label={e.label}
-                  right={
-                    <a
-                      href={e.site}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-[12px] text-subtle hover:text-fg"
-                    >
-                      site <ExternalLink className="size-3" />
-                    </a>
-                  }
-                >
-                  {(id) => (
-                    <PasswordInput
-                      id={id}
-                      value={draft[e.id] ?? ''}
-                      onChange={(ev) =>
-                        setEdits((d) => ({ ...d, [e.id as ApiEngineId]: ev.target.value }))
-                      }
-                      placeholder={e.hint}
-                      autoComplete="off"
-                      spellCheck={false}
-                      className="font-mono"
-                    />
-                  )}
-                </Field>
+                  site={e.site}
+                  placeholder={e.hint}
+                  value={draft[e.id] ?? ''}
+                  onChange={(v) => setEdits((d) => ({ ...d, [e.id as ApiEngineId]: v }))}
+                />
               ))}
-              <div className="flex justify-end">
-                <Button
-                  type="submit"
-                  variant="primary"
-                  loading={busy}
-                  disabled={!dirty}
-                  icon={<Save className="size-4" />}
-                >
-                  Salvar chaves
-                </Button>
-              </div>
-            </form>
-          </Card>
+            </Card>
+            <div className="mt-3 flex justify-end">
+              <Button
+                type="submit"
+                variant="primary"
+                loading={busy}
+                disabled={!dirty}
+                icon={<Save />}
+              >
+                Salvar chaves
+              </Button>
+            </div>
+          </form>
           <Card
             title="Ordem dos buscadores"
             description="A ordem (prioridade, com fallback) e quais ficam ligados são configurados no app, em Configurações → Pesquisa na web."
+            flush
           >
             {data?.engines?.length ? (
-              <ol className="space-y-2">
+              <ol>
                 {data.engines.map((e, i) => (
-                  <li key={e.id} className="flex items-center gap-3 text-sm">
-                    <span className="flex size-6 items-center justify-center rounded-md bg-elevated font-mono text-[12px] text-subtle">
-                      {i + 1}
-                    </span>
-                    <span className={e.enabled ? 'text-fg' : 'text-subtle line-through'}>
+                  <li key={e.id} className="group-row">
+                    <span className="icon-tile font-mono text-[13px] tabular-nums">{i + 1}</span>
+                    <span
+                      className={cx(
+                        'min-w-0 flex-1 truncate text-[14px] leading-5 font-medium',
+                        e.enabled ? 'text-fg' : 'text-subtle'
+                      )}
+                    >
                       {ENGINE_LABEL[e.id] ?? e.id}
                     </span>
-                    {e.enabled ? <Badge tone="success">ligado</Badge> : <Badge>desligado</Badge>}
-                    {API_ENGINES.some((a) => a.id === e.id) &&
-                      !current[e.id as ApiEngineId] &&
-                      e.enabled && <Badge tone="warning">sem chave</Badge>}
+                    <span className="flex shrink-0 flex-wrap justify-end gap-1.5">
+                      {API_ENGINES.some((a) => a.id === e.id) &&
+                        !current[e.id as ApiEngineId] &&
+                        e.enabled && <Badge tone="warning">sem chave</Badge>}
+                      {e.enabled ? <Badge tone="success">ligado</Badge> : <Badge>desligado</Badge>}
+                    </span>
                   </li>
                 ))}
               </ol>
             ) : (
-              <p className="text-sm text-subtle">
+              <p className="group-row text-[13px] text-subtle">
                 Nenhuma ordem sincronizada ainda (o app usa o padrão).
               </p>
             )}

@@ -2,7 +2,7 @@
 // criptografia e chaves geradas no navegador → chave de recuperação (uma vez) → pronto.
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
-import { ArrowLeft, CheckCircle2, Laptop, MailCheck, UserPlus } from 'lucide-react'
+import { ArrowLeft, Laptop, MailCheck, UserPlus } from 'lucide-react'
 import { api } from '../api'
 import { AuthLayout } from '../components/AuthLayout'
 import { CodeInput } from '../components/CodeInput'
@@ -78,10 +78,12 @@ export default function Signup() {
         title="Convite inválido"
         subtitle="Este link de convite não existe, já foi usado ou expirou."
       >
-        <p className="text-sm text-muted">Peça um novo convite a quem administra esta instância.</p>
+        <p className="text-[13.5px] leading-relaxed text-muted">
+          Peça um novo convite a quem administra esta instância.
+        </p>
         <Link
           to="/login"
-          className="mt-6 block text-center text-sm text-accent-strong hover:underline"
+          className="mt-6 block text-center text-[13px] font-medium text-accent-strong hover:underline"
         >
           Já tenho conta — entrar
         </Link>
@@ -163,18 +165,17 @@ export default function Signup() {
     return (
       <AuthLayout title="Tudo pronto" step={{ current: 4, total: 4, label: 'Concluído' }}>
         <div className="space-y-5">
-          <div className="flex items-center gap-3 rounded-xl border border-success/25 bg-success/[0.07] p-4 text-sm">
-            <CheckCircle2 className="size-5 shrink-0 text-success" />
-            <span>
-              Sua conta e suas chaves foram criadas. Seus dados serão cifrados ponta a ponta.
-            </span>
-          </div>
+          <Alert tone="success">
+            Sua conta e suas chaves foram criadas. Seus dados serão cifrados ponta a ponta.
+          </Alert>
           {fromApp ? (
-            <div className="space-y-3 text-sm text-muted">
-              <p className="flex items-start gap-2">
-                <Laptop className="mt-0.5 size-4 shrink-0 text-accent-strong" />
+            <div className="space-y-5 text-[13.5px] leading-relaxed text-muted">
+              <p className="flex items-center gap-3">
+                <span className="icon-tile">
+                  <Laptop />
+                </span>
                 <span>
-                  <b className="text-fg">Volte ao app e entre</b> com o seu e-mail (
+                  <b className="font-medium text-fg">Volte ao app e entre</b> com o seu e-mail (
                   {email || user?.email}). Lá, desbloqueie com a senha de criptografia que você
                   acabou de criar.
                 </span>
@@ -185,7 +186,7 @@ export default function Signup() {
             </div>
           ) : (
             <>
-              <p className="text-sm text-muted">
+              <p className="text-[13.5px] leading-relaxed text-muted">
                 Baixe o app, entre com o mesmo e-mail e desbloqueie com a sua senha. Pelo painel
                 você gerencia conversas, provedores e dispositivos.
               </p>
@@ -254,7 +255,7 @@ export default function Signup() {
             className="w-full"
             loading={busy}
             disabled={code.length !== 6}
-            icon={<MailCheck className="size-4" />}
+            icon={<MailCheck />}
           >
             Confirmar
           </Button>
@@ -338,7 +339,7 @@ export default function Signup() {
           className="w-full"
           loading={busy}
           disabled={!email || !name.trim() || (!!captcha && !token)}
-          icon={<UserPlus className="size-4" />}
+          icon={<UserPlus />}
         >
           Continuar
         </Button>

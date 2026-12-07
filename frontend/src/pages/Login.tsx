@@ -174,7 +174,7 @@ export default function Login() {
           variant="primary"
           className="w-full"
           loading={busy}
-          icon={<Mail className="size-4" />}
+          icon={<Mail />}
           disabled={!email || (!!captcha && !token)}
         >
           Enviar código

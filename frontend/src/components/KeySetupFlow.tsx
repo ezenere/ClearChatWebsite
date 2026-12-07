@@ -93,26 +93,34 @@ export function KeySetupFlow({
 
   return (
     <form onSubmit={generate} className="space-y-5">
-      <ul className="space-y-3 rounded-xl border border-border bg-bg/40 p-4 text-[13.5px] leading-relaxed text-muted">
-        <li className="flex gap-3">
-          <EyeOff className="mt-0.5 size-4 shrink-0 text-accent-strong" />
+      {/* um bloco só (superfície, sem borda), um item por linha com o tile do ícone */}
+      <ul className="card space-y-3 p-4 text-[13.5px] leading-[19px] text-muted">
+        <li className="flex items-center gap-3">
+          <span className="icon-tile">
+            <EyeOff />
+          </span>
           <span>
-            Esta senha cifra seus dados <b className="text-fg">aqui, no seu navegador</b>. Ela nunca
-            é enviada ao servidor.
+            Esta senha cifra seus dados{' '}
+            <b className="font-medium text-fg">aqui, no seu navegador</b>. Ela nunca é enviada ao
+            servidor.
           </span>
         </li>
-        <li className="flex gap-3">
-          <LockKeyhole className="mt-0.5 size-4 shrink-0 text-accent-strong" />
+        <li className="flex items-center gap-3">
+          <span className="icon-tile">
+            <LockKeyhole />
+          </span>
           <span>
-            É diferente do login: para <b className="text-fg">entrar</b> você usa o código por
-            e-mail; para <b className="text-fg">ler os dados</b>, esta senha.
+            É diferente do login: para <b className="font-medium text-fg">entrar</b> você usa o
+            código por e-mail; para <b className="font-medium text-fg">ler os dados</b>, esta senha.
           </span>
         </li>
-        <li className="flex gap-3">
-          <KeyRound className="mt-0.5 size-4 shrink-0 text-accent-strong" />
+        <li className="flex items-center gap-3">
+          <span className="icon-tile">
+            <KeyRound />
+          </span>
           <span>
-            Se esquecer, só a <b className="text-fg">chave de recuperação</b> (próximo passo)
-            devolve o acesso. Sem as duas, ninguém consegue recuperar seus dados.
+            Se esquecer, só a <b className="font-medium text-fg">chave de recuperação</b> (próximo
+            passo) devolve o acesso. Sem as duas, ninguém consegue recuperar seus dados.
           </span>
         </li>
       </ul>

@@ -143,7 +143,7 @@ export default function Recover() {
             variant="primary"
             className="w-full"
             loading={busy}
-            icon={<KeyRound className="size-4" />}
+            icon={<KeyRound />}
             onClick={() =>
               run(async () => {
                 if (!dek || !user) return
@@ -305,7 +305,7 @@ export default function Recover() {
           className="w-full"
           loading={busy}
           disabled={normalizeRecoveryInput(input).length !== 36}
-          icon={<KeyRound className="size-4" />}
+          icon={<KeyRound />}
         >
           Recuperar acesso
         </Button>

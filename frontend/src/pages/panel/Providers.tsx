@@ -9,9 +9,11 @@ import {
   ConfirmDialog,
   EmptyState,
   Field,
+  IconButton,
   Input,
   Modal,
   PasswordInput,
+  Select,
   Spinner
 } from '../../components/ui'
 import type { Entry } from '../../data/repo'
@@ -121,9 +123,8 @@ function ProviderForm({
         }
       >
         {(id) => (
-          <select
+          <Select
             id={id}
-            className="field"
             value={d.kind}
             onChange={(e) => {
               const kind = e.target.value as ProviderKind
@@ -141,7 +142,7 @@ function ProviderForm({
                 {PROVIDER_KIND_LABEL[k]}
               </option>
             ))}
-          </select>
+          </Select>
         )}
       </Field>
       <Field
@@ -176,21 +177,21 @@ function ProviderForm({
           />
         )}
       </Field>
-      <div className="space-y-2">
-        <div className="flex items-center justify-between">
+      <div className="space-y-1.5">
+        <div className="-mr-2 flex items-center justify-between">
           <span className="text-[13px] font-medium text-muted">Cabeçalhos extras</span>
           <Button
             type="button"
             size="sm"
             variant="ghost"
-            icon={<Plus className="size-3.5" />}
+            icon={<Plus />}
             onClick={() => set('headers', [...d.headers, { k: '', v: '' }])}
           >
             Adicionar
           </Button>
         </div>
         {d.headers.map((h, i) => (
-          <div key={i} className="flex gap-2">
+          <div key={i} className="flex items-center gap-2">
             <Input
               value={h.k}
               placeholder="Nome"
@@ -215,10 +216,9 @@ function ProviderForm({
                 )
               }
             />
-            <Button
-              type="button"
-              variant="ghost"
-              aria-label="Remover cabeçalho"
+            <IconButton
+              tone="danger"
+              label="Remover cabeçalho"
               onClick={() =>
                 set(
                   'headers',
@@ -226,12 +226,13 @@ function ProviderForm({
                 )
               }
             >
-              <X className="size-4" />
-            </Button>
+              <X />
+            </IconButton>
           </div>
         ))}
       </div>
-      <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
+      {/* rodapé do diálogo (mesmo desenho do `Modal footer`), dentro do form para o submit */}
+      <div className="-mx-5 mt-2 -mb-5 flex flex-col-reverse gap-2 border-t border-border px-5 py-3 sm:flex-row sm:justify-end">
         <Button type="button" variant="ghost" onClick={onCancel} disabled={busy}>
           Cancelar
         </Button>
@@ -248,7 +249,8 @@ function ProviderForm({
   )
 }
 
-function ProviderCard({
+/** Linha de provedor no card agrupado (DESIGN §7): tile, nome + tipo, URL, chave mascarada. */
+function ProviderRow({
   entry,
   onEdit,
   onDelete
@@ -261,70 +263,66 @@ function ProviderCard({
   const p = entry.plain
   const kind = providerKindOf(p)
   const voiceOnly = !isChatProviderKind(kind)
+  const headers = Object.keys(p.headers ?? {})
   return (
-    <li
-      className="rounded-2xl border border-border bg-surface p-4 sm:p-5"
-      data-testid="provider-card"
-    >
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <h3 className="truncate text-[15px] font-semibold">{p.name || 'Sem nome'}</h3>
-            <Badge tone="accent">{PROVIDER_KIND_LABEL[kind]}</Badge>
-            {voiceOnly && (
-              <Badge tone="success">
-                <AudioLines className="size-3" aria-hidden /> Voz
-              </Badge>
-            )}
-          </div>
-          <p className="mt-1 truncate font-mono text-[12.5px] text-subtle">{p.baseUrl}</p>
+    <li className="group-row group items-start" data-testid="provider-card">
+      <span className="icon-tile">{voiceOnly ? <AudioLines /> : <Sparkles />}</span>
+      <div className="min-w-0 flex-1 pt-1.5">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+          <h3 className="min-w-0 truncate text-[14px] leading-5 font-medium text-fg">
+            {p.name || 'Sem nome'}
+          </h3>
+          <Badge>{PROVIDER_KIND_LABEL[kind]}</Badge>
           {voiceOnly && (
-            <p className="mt-1 text-[12px] text-subtle">
-              Provedor de voz (fala) — não aparece nos modelos de chat.
-            </p>
+            <Badge tone="success">
+              <AudioLines className="size-3" aria-hidden /> Voz
+            </Badge>
           )}
         </div>
-        <div className="flex shrink-0 gap-1">
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={onEdit}
-            aria-label={`Editar ${p.name}`}
-            icon={<Pencil className="size-3.5" />}
-          >
-            <span className="hidden sm:inline">Editar</span>
-          </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={onDelete}
-            aria-label={`Apagar ${p.name}`}
-            className="hover:text-danger"
-          >
-            <Trash2 className="size-3.5" />
-          </Button>
+        <p className="mt-0.5 truncate font-mono text-[12.5px] leading-[18px] text-subtle">
+          {p.baseUrl}
+        </p>
+        {voiceOnly && (
+          <p className="mt-0.5 text-[13px] leading-[18px] text-subtle">
+            Provedor de voz (fala) — não aparece nos modelos de chat.
+          </p>
+        )}
+        <div className="mt-2 flex min-w-0 items-center gap-1.5">
+          <span className="inline-flex h-7 min-w-0 items-center gap-2 rounded-lg bg-hover pr-1 pl-2.5">
+            <KeyRound aria-hidden className="size-3.5 shrink-0 text-subtle" />
+            <code className="min-w-0 truncate font-mono text-[12.5px] text-muted">
+              {p.apiKey ? (reveal ? p.apiKey : maskSecret(p.apiKey)) : 'sem chave'}
+            </code>
+            {p.apiKey ? (
+              <button
+                type="button"
+                onClick={() => setReveal((r) => !r)}
+                className="press inline-flex size-6 shrink-0 items-center justify-center rounded-md text-subtle hover:bg-hover hover:text-fg"
+                aria-label={reveal ? 'Ocultar chave' : 'Mostrar chave'}
+                title={reveal ? 'Ocultar chave' : 'Mostrar chave'}
+              >
+                {reveal ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
+              </button>
+            ) : (
+              <span className="w-1.5" />
+            )}
+          </span>
         </div>
-      </div>
-      <div className="mt-3 flex items-center gap-2 rounded-lg border border-border bg-bg/50 px-3 py-2">
-        <KeyRound className="size-3.5 shrink-0 text-subtle" />
-        <code className="min-w-0 flex-1 truncate font-mono text-[12.5px] text-muted">
-          {p.apiKey ? (reveal ? p.apiKey : maskSecret(p.apiKey)) : 'sem chave'}
-        </code>
-        {p.apiKey && (
-          <button
-            onClick={() => setReveal((r) => !r)}
-            className="text-subtle hover:text-fg"
-            aria-label={reveal ? 'Ocultar chave' : 'Mostrar chave'}
-          >
-            {reveal ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
-          </button>
+        {headers.length > 0 && (
+          <p className="mt-1.5 text-[12px] text-subtle">
+            {headers.length} cabeçalho(s) extra(s):{' '}
+            <span className="font-mono">{headers.join(', ')}</span>
+          </p>
         )}
       </div>
-      {Object.keys(p.headers ?? {}).length > 0 && (
-        <p className="mt-2 text-[12px] text-subtle">
-          {Object.keys(p.headers).length} cabeçalho(s) extra(s): {Object.keys(p.headers).join(', ')}
-        </p>
-      )}
+      <div className="relative z-10 mt-0.5 flex shrink-0 items-center gap-0.5 pointer-fine:opacity-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:opacity-100">
+        <IconButton size="sm" label={`Editar ${p.name}`} onClick={onEdit}>
+          <Pencil />
+        </IconButton>
+        <IconButton size="sm" tone="danger" label={`Apagar ${p.name}`} onClick={onDelete}>
+          <Trash2 />
+        </IconButton>
+      </div>
     </li>
   )
 }
@@ -397,11 +395,7 @@ export default function Providers() {
         title="Provedores"
         description="Endpoints e chaves de API usados pelo app. Mudanças aqui chegam a todos os seus dispositivos."
         actions={
-          <Button
-            variant="primary"
-            icon={<Plus className="size-4" />}
-            onClick={() => setEditing('new')}
-          >
+          <Button size="sm" icon={<Plus />} onClick={() => setEditing('new')}>
             Adicionar
           </Button>
         }
@@ -416,14 +410,14 @@ export default function Providers() {
           <Spinner label="Decifrando provedores…" />
         </div>
       ) : !list.length ? (
-        <EmptyState icon={<Sparkles className="size-5" />} title="Nenhum provedor">
+        <EmptyState icon={<Sparkles />} title="Nenhum provedor">
           Adicione um provedor (OpenRouter, Anthropic, ElevenLabs para voz ou qualquer endpoint
           OpenAI-compatible).
         </EmptyState>
       ) : (
-        <ul className="grid gap-3 md:grid-cols-2">
+        <ul className="group-card">
           {list.map((e) => (
-            <ProviderCard
+            <ProviderRow
               key={e.change.id}
               entry={e}
               onEdit={() => setEditing(e)}

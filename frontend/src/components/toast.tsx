@@ -27,7 +27,10 @@ export function Toaster() {
           <div
             key={t.id}
             role="status"
-            className="pointer-events-auto flex max-w-md animate-slide-up items-center gap-2.5 rounded-xl border border-border bg-elevated px-4 py-2.5 text-sm shadow-popover"
+            className={cx(
+              'pointer-events-auto flex max-w-md animate-slide-up items-center gap-2.5 rounded-card bg-elevated px-4 py-2.5 text-[13px] shadow-popover',
+              t.tone === 'error' && 'ring-1 ring-danger/45'
+            )}
           >
             <Icon
               className={cx(

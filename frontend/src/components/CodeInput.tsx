@@ -26,8 +26,9 @@ export const CodeInput = forwardRef<
       maxLength={6}
       placeholder="000000"
       aria-label="Código de 6 dígitos"
+      // o espaçamento entre letras sobra depois do último dígito: pl-6 recentra o texto
       className={cx(
-        'field h-14 text-center font-mono !text-2xl tracking-[0.5em] placeholder:tracking-[0.5em] placeholder:text-faint'
+        'field h-14 pl-6 text-center font-mono !text-2xl tracking-[0.5em] tabular-nums placeholder:tracking-[0.5em] placeholder:text-faint'
       )}
     />
   )

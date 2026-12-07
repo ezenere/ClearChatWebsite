@@ -1,6 +1,8 @@
-// Painel (tudo decifrado no navegador): barra lateral no desktop, gaveta no celular.
+// Painel (tudo decifrado no navegador), no shell do app: a barra lateral fica na moldura e o conteúdo
+// numa folha arredondada à direita (com rolagem própria) a partir de lg; no celular, barra no topo e
+// gaveta à direita.
 import { useEffect, useState, type ReactNode } from 'react'
-import { Link, NavLink, Outlet, useNavigate } from 'react-router'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import {
   Download,
   Lock,
@@ -16,7 +18,7 @@ import {
   X
 } from 'lucide-react'
 import { Wordmark } from '../../components/Logo'
-import { cx } from '../../components/ui'
+import { IconButton, cx } from '../../components/ui'
 import { useSession } from '../../state/session'
 
 const NAV = [
@@ -71,13 +73,13 @@ function LiveDot() {
       <span
         className={cx(
           'size-1.5 rounded-full',
-          online ? 'bg-success' : stopped ? 'bg-subtle' : 'animate-pulse-soft bg-warning'
+          online ? 'bg-success' : stopped ? 'bg-faint' : 'animate-pulse-soft bg-warning'
         )}
       />
       {label}
     </>
   )
-  const cls = 'inline-flex items-center gap-1.5 text-[11.5px] text-subtle'
+  const cls = 'inline-flex shrink-0 items-center gap-1.5 text-[12px] text-subtle'
   if (stopped && stopCode !== 4001)
     return (
       <button
@@ -103,10 +105,10 @@ function LiveDot() {
 function DownloadAppButton({ onNavigate }: { onNavigate?: () => void }) {
   const info = useSession((s) => s.info)
   const className =
-    'mx-2.5 mt-2 flex items-center justify-center gap-2 rounded-xl border border-accent/30 bg-accent-soft px-3 py-2 text-[13px] font-medium text-accent-strong transition-colors hover:border-accent/40 hover:bg-accent/10'
+    'press mx-3 flex h-8 items-center justify-center gap-2 rounded-full bg-surface text-[13px] font-medium text-fg hover:bg-active'
   const content = (
     <>
-      <Download className="size-4" /> Baixar o app
+      <Download className="size-3.5 text-subtle" /> Baixar o app
     </>
   )
   if (info?.features.landing)
@@ -123,17 +125,32 @@ function DownloadAppButton({ onNavigate }: { onNavigate?: () => void }) {
   )
 }
 
-function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
+function initials(name?: string): string {
+  const parts = (name ?? '').trim().split(/\s+/).filter(Boolean)
+  if (!parts.length) return '?'
+  return ((parts[0][0] ?? '') + (parts.length > 1 ? (parts[parts.length - 1][0] ?? '') : ''))
+    .toUpperCase()
+    .slice(0, 2)
+}
+
+function Sidebar({ onNavigate, onClose }: { onNavigate?: () => void; onClose?: () => void }) {
   const { user, info, lock, logout } = useSession()
   const navigate = useNavigate()
   return (
     <div className="flex h-full flex-col">
-      <div className="flex items-center justify-between px-4 pt-5 pb-4">
+      <div className="flex h-14 shrink-0 items-center justify-between px-4">
         <Link to="/app" onClick={onNavigate} className="rounded-lg">
           <Wordmark name={info?.name ?? 'ClearChat'} />
         </Link>
+        {onClose ? (
+          <IconButton label="Fechar menu" onClick={onClose} className="-mr-1">
+            <X />
+          </IconButton>
+        ) : (
+          <LiveDot />
+        )}
       </div>
-      <nav className="flex-1 space-y-0.5 overflow-y-auto px-2.5" aria-label="Painel">
+      <nav className="flex-1 space-y-px overflow-y-auto px-2 pt-1" aria-label="Painel">
         {NAV.map((n) => (
           <NavLink
             key={n.to}
@@ -142,16 +159,17 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
             onClick={onNavigate}
             className={({ isActive }) =>
               cx(
-                'flex items-center gap-3 rounded-lg px-3 py-2 text-[14px] transition-colors',
-                isActive
-                  ? 'bg-accent-soft font-medium text-fg'
-                  : 'text-muted hover:bg-hover hover:text-fg'
+                'flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[14px]',
+                isActive ? 'bg-surface text-fg' : 'text-muted hover:bg-hover hover:text-fg'
               )
             }
           >
             {({ isActive }) => (
               <>
-                <n.icon className={cx('size-4', isActive ? 'text-accent-strong' : 'text-subtle')} />
+                <n.icon
+                  className={cx('size-4 shrink-0', isActive ? 'text-fg' : 'text-subtle')}
+                  strokeWidth={1.75}
+                />
                 {n.label}
               </>
             )}
@@ -159,35 +177,39 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
         ))}
       </nav>
       <DownloadAppButton onNavigate={onNavigate} />
-      <div className="m-2.5 rounded-xl border border-border bg-bg/50 p-3">
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <p className="truncate text-[13px] font-medium" title={user?.name}>
-              {user?.name}
-            </p>
-            <p className="truncate text-[12px] text-subtle" title={user?.email}>
-              {user?.email}
-            </p>
-          </div>
-          <LiveDot />
+      <div className="mt-2 flex items-center gap-2.5 px-3 pt-1 pb-3">
+        <span
+          aria-hidden
+          className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent-soft text-[12px] font-semibold text-accent-strong"
+        >
+          {initials(user?.name)}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[13px] font-medium" title={user?.name}>
+            {user?.name}
+          </p>
+          <p className="truncate text-[12px] text-subtle" title={user?.email}>
+            {user?.email}
+          </p>
         </div>
-        <div className="mt-3 grid grid-cols-2 gap-1.5">
-          <button
-            onClick={() => {
-              lock('manual')
-              navigate('/unlock')
-            }}
-            className="flex items-center justify-center gap-1.5 rounded-lg border border-border px-2 py-1.5 text-[12.5px] text-muted hover:bg-hover hover:text-fg"
-          >
-            <Lock className="size-3.5" /> Bloquear
-          </button>
-          <button
-            onClick={() => void logout().then(() => navigate('/login'))}
-            className="flex items-center justify-center gap-1.5 rounded-lg border border-border px-2 py-1.5 text-[12.5px] text-muted hover:bg-hover hover:text-fg"
-          >
-            <LogOut className="size-3.5" /> Sair
-          </button>
-        </div>
+        <IconButton
+          label="Bloquear"
+          size="sm"
+          onClick={() => {
+            lock('manual')
+            navigate('/unlock')
+          }}
+        >
+          <Lock />
+        </IconButton>
+        <IconButton
+          label="Sair"
+          size="sm"
+          className="-mr-1"
+          onClick={() => void logout().then(() => navigate('/login'))}
+        >
+          <LogOut />
+        </IconButton>
       </div>
     </div>
   )
@@ -196,52 +218,49 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
 export default function PanelLayout() {
   const [open, setOpen] = useState(false)
   const info = useSession((s) => s.info)
+  const { pathname } = useLocation()
   useEffect(() => {
     document.title = `Painel · ${info?.name ?? 'ClearChat'}`
     return () => {
       document.title = info?.name ?? 'ClearChat'
     }
   }, [info?.name])
+  // trocar de página volta a folha ao topo (a rolagem é dela, não da janela)
+  useEffect(() => {
+    document.getElementById('painel')?.scrollTo({ top: 0 })
+  }, [pathname])
   return (
-    <div className="min-h-dvh lg:flex">
-      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 border-r border-border bg-surface/60 lg:block">
+    <div className="min-h-dvh bg-bg lg:flex lg:h-dvh lg:overflow-hidden lg:bg-frame">
+      <aside className="hidden w-[248px] shrink-0 lg:block">
         <Sidebar />
       </aside>
-      <div className="sticky top-0 z-30 flex items-center justify-between border-b border-border bg-bg/85 px-4 py-3 backdrop-blur lg:hidden">
-        <Link to="/app">
+      <div className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-bg/85 px-4 backdrop-blur-xl lg:hidden">
+        <Link to="/app" className="rounded-lg">
           <Wordmark name={info?.name ?? 'ClearChat'} />
         </Link>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2">
           <LiveDot />
-          <button
-            onClick={() => setOpen(true)}
-            className="rounded-lg border border-border p-2 text-muted hover:text-fg"
-            aria-label="Abrir menu"
-          >
-            <Menu className="size-4" />
-          </button>
+          <IconButton label="Abrir menu" onClick={() => setOpen(true)} className="-mr-1.5">
+            <Menu />
+          </IconButton>
         </div>
       </div>
       {open && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div
-            className="absolute inset-0 animate-fade-in bg-black/60"
+            className="absolute inset-0 animate-fade-in bg-overlay backdrop-blur-[4px]"
             onClick={() => setOpen(false)}
           />
-          <div className="absolute inset-y-0 right-0 w-[min(20rem,86vw)] animate-slide-up border-l border-border bg-surface">
-            <button
-              onClick={() => setOpen(false)}
-              className="absolute top-5 right-4 rounded-md p-1 text-subtle hover:text-fg"
-              aria-label="Fechar menu"
-            >
-              <X className="size-4" />
-            </button>
-            <Sidebar onNavigate={() => setOpen(false)} />
+          <div className="absolute inset-y-0 right-0 w-[min(20rem,86vw)] animate-drawer-in bg-frame pb-[env(safe-area-inset-bottom)] shadow-modal">
+            <Sidebar onNavigate={() => setOpen(false)} onClose={() => setOpen(false)} />
           </div>
         </div>
       )}
-      <main className="min-w-0 flex-1">
-        <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-8 sm:py-10">
+      <main
+        id="painel"
+        className="min-w-0 flex-1 lg:my-2 lg:mr-2 lg:overflow-y-auto lg:rounded-card lg:border lg:border-border lg:bg-bg"
+      >
+        <div className="mx-auto w-full max-w-[880px] px-4 pt-6 pb-16 sm:px-8 sm:pt-10">
           <Outlet />
         </div>
       </main>
@@ -259,14 +278,15 @@ export function PageHeader({
   actions?: ReactNode
 }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4 sm:mb-8">
-      <div className="min-w-0">
-        <h1 className="text-[22px] font-semibold tracking-tight sm:text-2xl">{title}</h1>
-        {description && (
-          <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-muted">{description}</p>
-        )}
+    // ações na linha do título (também no celular); a descrição ocupa a largura toda embaixo
+    <div className="mb-6 sm:mb-8">
+      <div className="flex min-h-9 items-center justify-between gap-4">
+        <h1 className="min-w-0 text-[22px] font-semibold tracking-[-0.02em]">{title}</h1>
+        {actions && <div className="flex shrink-0 items-center gap-1.5">{actions}</div>}
       </div>
-      {actions && <div className="flex items-center gap-2">{actions}</div>}
+      {description && (
+        <p className="mt-1 max-w-2xl text-[13.5px] leading-relaxed text-subtle">{description}</p>
+      )}
     </div>
   )
 }

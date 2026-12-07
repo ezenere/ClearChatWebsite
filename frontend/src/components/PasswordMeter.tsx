@@ -12,7 +12,7 @@ export function PasswordMeter({ strength, empty }: { strength: Strength; empty: 
           <div
             key={i}
             className={cx(
-              'h-1.5 flex-1 rounded-full transition-colors',
+              'h-1 flex-1 rounded-full',
               !empty && strength.score > i ? COLORS[strength.score] : 'bg-active'
             )}
           />

@@ -70,7 +70,7 @@ export default function Unlock() {
           className="w-full"
           loading={busy}
           disabled={!pw}
-          icon={<LockKeyhole className="size-4" />}
+          icon={<LockKeyhole />}
         >
           {busy ? 'Desbloqueando…' : 'Desbloquear'}
         </Button>

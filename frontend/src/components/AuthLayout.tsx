@@ -20,17 +20,17 @@ export function AuthLayout({
 }) {
   const info = useSession((s) => s.info)
   return (
-    <div className="glow flex min-h-dvh flex-col">
-      <header className="flex items-center justify-between px-4 py-4 sm:px-8 sm:py-6">
+    <div className="flex min-h-dvh flex-col bg-frame">
+      <header className="flex h-14 items-center px-4 sm:h-16 sm:px-6">
         <Link to="/" className="rounded-lg" aria-label="Início">
           <Wordmark name={info?.name ?? 'ClearChat'} />
         </Link>
       </header>
-      <main className="flex flex-1 items-start justify-center px-4 pt-2 pb-12 sm:items-center sm:pt-0">
-        <div className={cx('w-full animate-slide-up', wide ? 'max-w-xl' : 'max-w-md')}>
+      <main className="flex flex-1 items-start justify-center px-3 pt-4 pb-10 sm:items-center sm:px-4 sm:pt-0">
+        <div className={cx('w-full animate-modal-in', wide ? 'max-w-xl' : 'max-w-[440px]')}>
           {step && (
-            <div className="mb-4 flex items-center gap-3">
-              <div className="flex flex-1 gap-1.5">
+            <div className="mb-3 flex items-center gap-3 px-1">
+              <div className="flex flex-1 gap-1">
                 {Array.from({ length: step.total }, (_, i) => (
                   <div
                     key={i}
@@ -46,10 +46,12 @@ export function AuthLayout({
               </span>
             </div>
           )}
-          <div className="rounded-2xl border border-border bg-surface/90 p-5 shadow-modal backdrop-blur sm:p-8">
-            <h1 className="text-xl font-semibold tracking-tight sm:text-[22px]">{title}</h1>
-            {subtitle && <p className="mt-1.5 text-sm leading-relaxed text-muted">{subtitle}</p>}
-            <div className="mt-6">{children}</div>
+          <div className="rounded-card border border-border bg-bg p-5 sm:p-7">
+            <h1 className="text-[20px] font-semibold tracking-[-0.015em]">{title}</h1>
+            {subtitle && (
+              <p className="mt-1 text-[13.5px] leading-relaxed text-subtle">{subtitle}</p>
+            )}
+            <div className="mt-5">{children}</div>
           </div>
         </div>
       </main>

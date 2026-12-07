@@ -87,6 +87,8 @@ test('cadastro completo: código, senha, chave de recuperação, upload das wrap
 
 test('cadastro fechado com link de convite (e vindo do app)', async ({ page }) => {
   await page.goto('/' + mockQuery({ signup: false }))
+  // o mock se instala depois do carregamento: espera ele existir antes de usar
+  await page.waitForFunction(() => !!window.__mock)
   const token = await page.evaluate(() => window.__mock!.addInvite('convidada@exemplo.com'))
   await page.goto(`/signup?invite=${token}&from=app`)
   await expect(page.getByRole('heading', { name: 'Você foi convidado' })).toBeVisible()

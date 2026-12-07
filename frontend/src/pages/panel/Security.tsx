@@ -1,13 +1,13 @@
 // Segurança: trocar a senha de criptografia (nova wrap da MESMA DEK + key_proof) e gerar nova chave
 // de recuperação (§5.5, §6.5).
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { KeyRound, Lock, ShieldCheck } from 'lucide-react'
 import { api } from '../../api'
 import { NewPasswordFields, useNewPassword } from '../../components/NewPasswordFields'
 import { RecoveryKeyPanel } from '../../components/RecoveryKeyPanel'
 import { toast } from '../../components/toast'
-import { Alert, Button, Card, Field, Modal, PasswordInput } from '../../components/ui'
+import { Alert, Button, Card, Field, ListRow, Modal, PasswordInput } from '../../components/ui'
 import {
   ARGON2_DEFAULT,
   AuthError,
@@ -100,7 +100,7 @@ function ChangePassword() {
   )
 }
 
-function NewRecoveryKey() {
+function NewRecoveryKey({ children }: { children?: ReactNode }) {
   const { user, vault, info, refreshKeys } = useSession()
   const [pending, setPending] = useState<Awaited<ReturnType<typeof recoveryChangeBody>> | null>(
     null
@@ -138,18 +138,27 @@ function NewRecoveryKey() {
   }
 
   return (
-    <Card
-      title="Chave de recuperação"
-      description="Perdeu a chave ou acha que ela foi exposta? Gere outra. A antiga só deixa de valer quando você confirmar que guardou a nova."
-    >
+    <section>
       {error && !pending && (
-        <Alert tone="danger" className="mb-4">
+        <Alert tone="danger" className="mb-3">
           {error}
         </Alert>
       )}
-      <Button icon={<KeyRound className="size-4" />} onClick={generate} loading={busy && !pending}>
-        Gerar nova chave de recuperação
-      </Button>
+      {/* um card agrupado: chave de recuperação + as outras linhas da página (bloqueio) */}
+      <div className="group-card">
+        <ListRow
+          stack
+          icon={<KeyRound />}
+          title="Chave de recuperação"
+          description="Perdeu a chave ou acha que ela foi exposta? Gere outra. A antiga só deixa de valer quando você confirmar que guardou a nova."
+          actions={
+            <Button size="sm" icon={<KeyRound />} onClick={generate} loading={busy && !pending}>
+              Gerar nova chave de recuperação
+            </Button>
+          }
+        />
+        {children}
+      </div>
       <Modal
         open={!!pending}
         onClose={() => !busy && setPending(null)}
@@ -170,7 +179,7 @@ function NewRecoveryKey() {
           </div>
         )}
       </Modal>
-    </Card>
+    </section>
   )
 }
 
@@ -183,29 +192,33 @@ export default function Security() {
         title="Segurança"
         description="Suas chaves só existem decifradas neste navegador, enquanto ele estiver desbloqueado."
       />
-      <div className="space-y-5">
+      <div className="space-y-8">
         <ChangePassword />
-        <NewRecoveryKey />
-        <Card
-          title="Bloqueio"
-          description="O site bloqueia sozinho após 15 minutos sem uso, ao recarregar a página ou fechar a aba."
-        >
-          <div className="flex flex-wrap items-center gap-3">
-            <Button
-              icon={<Lock className="size-4" />}
-              onClick={() => {
-                lock('manual')
-                navigate('/unlock')
-              }}
-            >
-              Bloquear agora
-            </Button>
-            <span className="inline-flex items-center gap-1.5 text-[13px] text-subtle">
-              <ShieldCheck className="size-4 text-success" /> Nada é guardado no navegador (nem
-              localStorage, nem sessionStorage).
-            </span>
-          </div>
-        </Card>
+        <NewRecoveryKey>
+          <ListRow
+            stack
+            icon={<Lock />}
+            title="Bloqueio"
+            description="O site bloqueia sozinho após 15 minutos sem uso, ao recarregar a página ou fechar a aba."
+            actions={
+              <Button
+                size="sm"
+                icon={<Lock />}
+                onClick={() => {
+                  lock('manual')
+                  navigate('/unlock')
+                }}
+              >
+                Bloquear agora
+              </Button>
+            }
+          >
+            <p className="mt-1.5 flex items-start gap-1.5 text-[12.5px] leading-[18px] text-subtle">
+              <ShieldCheck aria-hidden className="mt-px size-3.5 shrink-0 text-success" />
+              <span>Nada é guardado no navegador (nem localStorage, nem sessionStorage).</span>
+            </p>
+          </ListRow>
+        </NewRecoveryKey>
       </div>
     </>
   )

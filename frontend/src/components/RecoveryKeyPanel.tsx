@@ -5,7 +5,7 @@ import { Download, KeyRound, Printer } from 'lucide-react'
 import { normalizeRecoveryInput } from '../crypto'
 import { publicBaseUrl } from '../api/config'
 import { formatDateTime } from '../lib/format'
-import { Alert, Button, CopyButton, Field, Input } from './ui'
+import { Alert, Button, Checkbox, CopyButton, Field, Input } from './ui'
 
 export function RecoveryKeyPanel({
   recoveryKey,
@@ -65,20 +65,18 @@ export function RecoveryKeyPanel({
           <p className="text-sm">Servidor: {publicBaseUrl()}</p>
           <p className="text-sm">Gerada em: {formatDateTime(createdAt)}</p>
         </div>
+        {/* um bloco só (superfície, sem borda); os grupos num tom só, sem segunda borda */}
         <div
-          className="rounded-2xl border border-accent/30 bg-gradient-to-b from-accent-soft to-transparent p-4 sm:p-5"
+          className="card p-4 sm:p-5"
           data-testid="recovery-key"
           aria-label="Chave de recuperação"
         >
-          <div className="mb-3 flex items-center gap-2 text-[13px] font-medium text-accent-strong no-print">
-            <KeyRound className="size-4" /> Sua chave de recuperação
+          <div className="mb-3 flex items-center gap-2 text-[13px] font-medium text-muted no-print">
+            <KeyRound aria-hidden className="size-4 text-subtle" /> Sua chave de recuperação
           </div>
-          <div className="grid grid-cols-3 gap-2 font-mono text-[15px] font-medium tracking-wider text-fg sm:text-lg">
+          <div className="grid grid-cols-3 gap-1.5 font-mono text-[15px] font-medium tracking-[0.12em] text-fg tabular-nums sm:gap-2 sm:text-[17px]">
             {groups.map((g, i) => (
-              <span
-                key={i}
-                className="rounded-lg border border-border bg-bg/70 py-2 text-center select-all"
-              >
+              <span key={i} className="rounded-lg bg-hover py-2 text-center select-all">
                 {g}
               </span>
             ))}
@@ -91,20 +89,10 @@ export function RecoveryKeyPanel({
 
       <div className="no-print grid grid-cols-3 gap-2">
         <CopyButton text={recoveryKey} size="md" className="w-full" />
-        <Button
-          type="button"
-          icon={<Download className="size-4" />}
-          onClick={download}
-          className="w-full"
-        >
+        <Button type="button" icon={<Download />} onClick={download} className="w-full">
           Baixar
         </Button>
-        <Button
-          type="button"
-          icon={<Printer className="size-4" />}
-          onClick={() => window.print()}
-          className="w-full"
-        >
+        <Button type="button" icon={<Printer />} onClick={() => window.print()} className="w-full">
           Imprimir
         </Button>
       </div>
@@ -114,16 +102,11 @@ export function RecoveryKeyPanel({
         sempre — nem nós conseguimos recuperá-los. Guarde-a fora deste computador.
       </Alert>
 
-      <div className="no-print space-y-4 rounded-xl border border-border bg-bg/40 p-4">
-        <label className="flex cursor-pointer items-start gap-3 text-sm">
-          <input
-            type="checkbox"
-            checked={saved}
-            onChange={(e) => setSaved(e.target.checked)}
-            className="mt-0.5 size-4 accent-accent"
-          />
-          <span>Guardei minha chave de recuperação em um lugar seguro.</span>
-        </label>
+      {/* confirmação: separada por um divisor, sem caixa própria (nada de moldura dentro de moldura) */}
+      <div className="no-print space-y-4 border-t border-border pt-5">
+        <Checkbox checked={saved} onChange={setSaved}>
+          Guardei minha chave de recuperação em um lugar seguro.
+        </Checkbox>
         <Field
           label="Para confirmar, digite os 4 últimos caracteres"
           error={last4.length >= 4 && !last4ok ? 'Não confere com o fim da chave.' : undefined}

@@ -1,7 +1,7 @@
 // Barra do modo de API simulada (só `VITE_MOCK_API=1`): código, conta demo e simulações.
 import { useState } from 'react'
 import { FlaskConical, X } from 'lucide-react'
-import { Button } from './ui'
+import { Button, IconButton } from './ui'
 
 export function MockBar() {
   const [open, setOpen] = useState(false)
@@ -18,18 +18,19 @@ export function MockBar() {
   return (
     <div className="no-print fixed bottom-3 left-3 z-[70] text-[12px]">
       {open ? (
-        <div className="w-72 space-y-3 rounded-xl border border-warning/30 bg-elevated p-3 shadow-popover">
+        <div className="w-72 animate-pop-in space-y-3 rounded-xl bg-elevated p-3 shadow-popover">
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-1.5 font-medium text-warning">
               <FlaskConical className="size-3.5" /> API simulada
             </span>
-            <button
+            <IconButton
+              size="sm"
+              label="Fechar"
+              className="-my-1 -mr-1"
               onClick={() => setOpen(false)}
-              className="text-subtle hover:text-fg"
-              aria-label="Fechar"
             >
-              <X className="size-3.5" />
-            </button>
+              <X />
+            </IconButton>
           </div>
           <dl className="space-y-1 text-muted">
             <div>
@@ -71,7 +72,7 @@ export function MockBar() {
       ) : (
         <button
           onClick={() => setOpen(true)}
-          className="flex items-center gap-1.5 rounded-full border border-warning/30 bg-elevated px-3 py-1.5 text-warning shadow-popover"
+          className="press flex h-7 items-center gap-1.5 rounded-full bg-elevated px-3 font-medium text-warning shadow-popover"
         >
           <FlaskConical className="size-3.5" /> API simulada · código {cfg.code}
         </button>

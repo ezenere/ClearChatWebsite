@@ -1,11 +1,23 @@
 // Conta: nome, uso e cotas; zona de perigo (zerar criptografia, apagar conta) com código por e-mail.
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
-import { LogOut, Pencil, TriangleAlert } from 'lucide-react'
+import { LogOut, Pencil } from 'lucide-react'
 import { api } from '../../api'
 import { CodeInput } from '../../components/CodeInput'
 import { toast } from '../../components/toast'
-import { Alert, Button, Card, Field, Input, Modal, Spinner } from '../../components/ui'
+import {
+  Alert,
+  Button,
+  Card,
+  Field,
+  IconButton,
+  InfoRow,
+  Input,
+  ListRow,
+  Modal,
+  Spinner,
+  cx
+} from '../../components/ui'
 import { errorMessage } from '../../lib/errors'
 import { formatBytes, formatDate } from '../../lib/format'
 import { useAsync } from '../../lib/useAsync'
@@ -27,14 +39,20 @@ function Usage({
 }) {
   const fmt = (n: number) => (bytes ? formatBytes(n) : n.toLocaleString('pt-BR'))
   const pct = limit ? Math.min(100, (used / limit) * 100) : 0
+  // célula da grade de uso: rótulo 13 `subtle`, valor 17/600, limite 12 `faint`, barra de 4 px
   return (
-    <div className="rounded-xl border border-border bg-bg/40 p-3.5">
-      <p className="text-[12px] text-subtle">{label}</p>
-      <p className="mt-1 text-[17px] font-semibold tabular-nums">{fmt(used)}</p>
+    <div className="px-4 py-3.5 sm:px-5">
+      <p className="text-[13px] text-subtle">{label}</p>
+      <p className="mt-0.5 text-[17px] leading-6 font-semibold tracking-[-0.01em] tabular-nums">
+        {fmt(used)}
+      </p>
       <p className="text-[12px] text-faint">{limit == null ? 'sem limite' : `de ${fmt(limit)}`}</p>
       {limit != null && (
         <div className="mt-2 h-1 rounded-full bg-active">
-          <div className="h-1 rounded-full bg-accent" style={{ width: `${pct}%` }} />
+          <div
+            className={cx('h-1 rounded-full', pct >= 90 ? 'bg-warning' : 'bg-accent')}
+            style={{ width: `${pct}%` }}
+          />
         </div>
       )}
     </div>
@@ -181,7 +199,8 @@ export default function AccountPage() {
         title="Conta"
         actions={
           <Button
-            icon={<LogOut className="size-4" />}
+            size="sm"
+            icon={<LogOut />}
             onClick={() => void logout().then(() => navigate('/login'))}
           >
             Sair
@@ -198,51 +217,55 @@ export default function AccountPage() {
           <Spinner label="Carregando…" />
         </div>
       ) : data ? (
-        <div className="space-y-5">
-          <Card title="Perfil">
-            <dl className="grid gap-4 text-sm sm:grid-cols-[10rem_1fr]">
-              <dt className="text-subtle">Nome</dt>
-              <dd>
+        <div className="space-y-8">
+          <Card title="Perfil" flush>
+            <dl>
+              <InfoRow label="Nome">
                 {editing ? (
-                  <div className="flex max-w-sm gap-2">
+                  <div className="flex max-w-md flex-wrap items-center gap-2">
                     <Input
                       value={name}
                       maxLength={64}
                       autoFocus
                       onChange={(e) => setName(e.target.value)}
                       aria-label="Nome"
+                      className="min-w-0 flex-1 basis-48"
                     />
-                    <Button variant="primary" loading={busy} onClick={saveName}>
-                      Salvar
-                    </Button>
-                    <Button variant="ghost" onClick={() => setEditing(false)}>
-                      Cancelar
-                    </Button>
+                    <div className="flex gap-1.5">
+                      <Button size="sm" variant="primary" loading={busy} onClick={saveName}>
+                        Salvar
+                      </Button>
+                      <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>
+                        Cancelar
+                      </Button>
+                    </div>
                   </div>
                 ) : (
-                  <span className="inline-flex items-center gap-2">
+                  <span className="inline-flex items-center gap-1">
                     {data.name}
-                    <button
+                    <IconButton
+                      size="sm"
+                      label="Editar nome"
+                      className="-my-1"
                       onClick={() => {
                         setName(data.name)
                         setEditing(true)
                       }}
-                      className="text-subtle hover:text-fg"
-                      aria-label="Editar nome"
                     >
-                      <Pencil className="size-3.5" />
-                    </button>
+                      <Pencil />
+                    </IconButton>
                   </span>
                 )}
-              </dd>
-              <dt className="text-subtle">E-mail</dt>
-              <dd className="break-all">{data.email}</dd>
-              <dt className="text-subtle">Conta criada</dt>
-              <dd>{formatDate(data.created_at)}</dd>
+              </InfoRow>
+              <InfoRow label="E-mail">
+                <span className="break-all">{data.email}</span>
+              </InfoRow>
+              <InfoRow label="Conta criada">{formatDate(data.created_at)}</InfoRow>
             </dl>
           </Card>
-          <Card title="Uso" description="Tamanhos dos dados cifrados guardados no servidor.">
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          <Card title="Uso" description="Tamanhos dos dados cifrados guardados no servidor." flush>
+            {/* grade com divisores de 1 px (o vão mostra a borda; as células têm o fundo da folha) */}
+            <div className="grid grid-cols-2 gap-px bg-border md:grid-cols-4 [&>*]:bg-bg">
               <Usage label="Registros" used={data.usage.records} limit={data.quotas.records} />
               <Usage
                 label="Dados"
@@ -259,37 +282,38 @@ export default function AccountPage() {
               <Usage label="Dispositivos" used={data.usage.devices} limit={data.quotas.devices} />
             </div>
           </Card>
-          <section className="rounded-2xl border border-danger/25 bg-danger/[0.03]">
-            <header className="flex items-center gap-2 border-b border-danger/20 px-5 py-4">
-              <TriangleAlert className="size-4 text-danger" />
-              <h2 className="text-[15px] font-semibold">Zona de perigo</h2>
-            </header>
-            <div className="divide-y divide-danger/15">
-              <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-                <div className="max-w-xl">
-                  <p className="text-sm font-medium">Zerar criptografia</p>
-                  <p className="text-[13px] text-subtle">
-                    Perdeu a senha e a chave de recuperação? Apaga os dados da nuvem e recomeça com
-                    uma senha nova.
-                  </p>
-                </div>
-                <Button variant="danger-soft" onClick={() => setDanger('reset_keys')}>
+          <Card title="Zona de perigo" flush>
+            <ListRow
+              stack
+              title="Zerar criptografia"
+              description="Perdeu a senha e a chave de recuperação? Apaga os dados da nuvem e recomeça com uma senha nova."
+              actions={
+                <Button
+                  size="sm"
+                  variant="danger-soft"
+                  className="max-sm:-ml-3"
+                  onClick={() => setDanger('reset_keys')}
+                >
                   Zerar criptografia
                 </Button>
-              </div>
-              <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-                <div className="max-w-xl">
-                  <p className="text-sm font-medium">Apagar conta</p>
-                  <p className="text-[13px] text-subtle">
-                    Remove a conta e tudo o que está no servidor, na hora.
-                  </p>
-                </div>
-                <Button variant="danger-soft" onClick={() => setDanger('delete_account')}>
+              }
+            />
+            <ListRow
+              stack
+              title="Apagar conta"
+              description="Remove a conta e tudo o que está no servidor, na hora."
+              actions={
+                <Button
+                  size="sm"
+                  variant="danger-soft"
+                  className="max-sm:-ml-3"
+                  onClick={() => setDanger('delete_account')}
+                >
                   Apagar conta
                 </Button>
-              </div>
-            </div>
-          </section>
+              }
+            />
+          </Card>
         </div>
       ) : null}
       {danger && <DangerFlow kind={danger} onClose={() => setDanger(null)} />}

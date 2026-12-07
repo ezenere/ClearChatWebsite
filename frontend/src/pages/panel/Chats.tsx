@@ -1,10 +1,18 @@
 // Conversas: lista decifrada (título, atualização, tamanho), ver e apagar.
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
-import { MessagesSquare, RefreshCw, Search as SearchIcon, Trash2 } from 'lucide-react'
+import { ChevronRight, MessageSquare, MessagesSquare, RefreshCw, Trash2 } from 'lucide-react'
 import { isApiError } from '../../api'
 import { toast } from '../../components/toast'
-import { Alert, Button, ConfirmDialog, EmptyState, Input, Spinner } from '../../components/ui'
+import {
+  Alert,
+  Button,
+  ConfirmDialog,
+  EmptyState,
+  IconButton,
+  SearchInput,
+  Spinner
+} from '../../components/ui'
 import { type ChatSummary, listChats } from '../../data/chats'
 import { errorMessage } from '../../lib/errors'
 import { formatBytes, formatDateTime, relativeTime } from '../../lib/format'
@@ -58,7 +66,7 @@ export default function Chats() {
           <Button
             size="sm"
             variant="ghost"
-            icon={<RefreshCw className="size-4" />}
+            icon={<RefreshCw />}
             onClick={() => void reload()}
             aria-label="Recarregar"
           >
@@ -82,58 +90,60 @@ export default function Chats() {
           <Spinner label="Decifrando conversas…" />
         </div>
       ) : !data?.chats.length ? (
-        <EmptyState icon={<MessagesSquare className="size-5" />} title="Nenhuma conversa ainda">
+        <EmptyState icon={<MessagesSquare />} title="Nenhuma conversa ainda">
           As conversas aparecem aqui quando o app sincroniza com esta conta.
         </EmptyState>
       ) : (
         <>
-          <div className="mb-4 flex flex-wrap items-center gap-3">
-            <div className="relative max-w-xs flex-1">
-              <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-subtle" />
-              <Input
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                placeholder="Filtrar por título"
-                className="pl-9"
-                aria-label="Filtrar conversas"
-              />
-            </div>
+          <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+            <SearchInput
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Filtrar por título"
+              aria-label="Filtrar conversas"
+              wrapperClassName="w-full sm:w-64"
+            />
             <span className="text-[13px] text-subtle">
               {data.chats.length} conversa{data.chats.length === 1 ? '' : 's'} ·{' '}
               {formatBytes(total)} cifrados
             </span>
           </div>
-          <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-surface">
+          <ul className="group-card">
             {chats.map((c) => (
-              <li
-                key={c.id}
-                className="group flex items-center gap-3 px-4 py-3 hover:bg-hover/60 sm:px-5"
-              >
-                <Link
-                  to={`/app/chats/${encodeURIComponent(c.id)}`}
-                  className="min-w-0 flex-1 py-0.5"
-                >
-                  <p className="truncate text-[15px] font-medium text-fg">{c.title}</p>
-                  <p className="mt-0.5 flex flex-wrap gap-x-3 text-[12.5px] text-subtle">
+              <li key={c.id} className="group-row group hover:bg-hover">
+                <span className="icon-tile group-hover:text-fg">
+                  <MessageSquare />
+                </span>
+                <div className="min-w-0 flex-1">
+                  {/* o link cobre a linha toda (after:inset-0); o Apagar fica por cima (z-10) */}
+                  <Link
+                    to={`/app/chats/${encodeURIComponent(c.id)}`}
+                    className="block truncate text-[14px] leading-5 font-medium text-fg outline-none after:absolute after:inset-0 focus-visible:after:ring-[1.5px] focus-visible:after:ring-subtle focus-visible:after:ring-inset"
+                  >
+                    {c.title}
+                  </Link>
+                  <p className="mt-0.5 truncate text-[13px] leading-[18px] text-subtle">
                     <span title={formatDateTime(c.updatedAt)}>{relativeTime(c.updatedAt)}</span>
-                    <span>
-                      {c.messages} mensage{c.messages === 1 ? 'm' : 'ns'}
-                    </span>
-                    <span>{formatBytes(c.size)}</span>
+                    {' · '}
+                    {c.messages} mensage{c.messages === 1 ? 'm' : 'ns'}
+                    {' · '}
+                    {formatBytes(c.size)}
                   </p>
-                </Link>
-                <button
+                </div>
+                <IconButton
+                  size="sm"
+                  tone="danger"
+                  label={`Apagar ${c.title}`}
                   onClick={() => setToDelete(c)}
-                  className="rounded-lg p-2 text-subtle opacity-100 transition hover:bg-danger/10 hover:text-danger sm:opacity-0 sm:group-hover:opacity-100 sm:focus:opacity-100"
-                  aria-label={`Apagar ${c.title}`}
-                  title="Apagar"
+                  className="relative z-10 pointer-fine:opacity-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:opacity-100"
                 >
-                  <Trash2 className="size-4" />
-                </button>
+                  <Trash2 />
+                </IconButton>
+                <ChevronRight aria-hidden className="size-4 shrink-0 text-faint" />
               </li>
             ))}
             {!chats.length && (
-              <li className="px-5 py-8 text-center text-sm text-subtle">Nada encontrado.</li>
+              <li className="group-row justify-center text-[13px] text-subtle">Nada encontrado.</li>
             )}
           </ul>
         </>

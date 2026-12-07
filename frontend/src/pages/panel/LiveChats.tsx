@@ -57,30 +57,35 @@ export default function LiveChats() {
 
   if (!supported && !rows.length) return null
   return (
-    <section className="mb-6" aria-label="Chats ao vivo">
-      <div className="mb-2 flex items-baseline gap-2">
-        <h2 className="flex items-center gap-1.5 text-[15px] font-semibold text-fg">
-          <Radio className="size-4 text-accent" /> Só ao vivo em outros dispositivos
-        </h2>
-        <span className="text-[13px] text-subtle" data-testid="live-count">
-          {rows.length === 0
-            ? 'nenhum agora'
-            : `${rows.length} chat${rows.length === 1 ? '' : 's'}`}
-        </span>
-      </div>
-      <p className="mb-3 text-[12.5px] text-subtle">
-        Chats só ao vivo ficam guardados só no dispositivo que os executa e aparecem aqui enquanto o
-        app dele estiver aberto e conectado. Para abrir e conversar, use o app.
-      </p>
+    <section className="mb-8" aria-label="Chats ao vivo">
+      <header className="mb-3">
+        <div className="flex flex-wrap items-baseline gap-x-2">
+          <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-fg">
+            Só ao vivo em outros dispositivos
+          </h2>
+          <span className="text-[13px] text-subtle" data-testid="live-count">
+            {rows.length === 0
+              ? 'nenhum agora'
+              : `${rows.length} chat${rows.length === 1 ? '' : 's'}`}
+          </span>
+        </div>
+        <p className="mt-0.5 text-[13px] leading-relaxed text-subtle">
+          Chats só ao vivo ficam guardados só no dispositivo que os executa e aparecem aqui enquanto
+          o app dele estiver aberto e conectado. Para abrir e conversar, use o app.
+        </p>
+      </header>
       {rows.length > 0 && (
-        <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-surface">
+        <ul className="group-card">
           {rows.map(({ e, info }) => {
             const st = liveStatus(e, info)
             return (
-              <li key={e.chat.chat_id} className="flex items-center gap-3 px-4 py-3 sm:px-5">
+              <li key={e.chat.chat_id} className="group-row">
+                <span className="icon-tile">
+                  <Radio />
+                </span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[15px] font-medium text-fg">{info.title}</p>
-                  <p className="mt-0.5 truncate text-[12.5px] text-subtle">
+                  <p className="truncate text-[14px] leading-5 font-medium text-fg">{info.title}</p>
+                  <p className="mt-0.5 truncate text-[13px] leading-[18px] text-subtle">
                     Ao vivo em {e.chat.host.name || 'outro dispositivo'}
                   </p>
                 </div>
