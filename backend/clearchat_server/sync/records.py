@@ -174,26 +174,44 @@ async def list_records(
     after: int,
     limit: int | None,
     payload: bool,
+    *,
+    desc: bool = False,
+    before: int | None = None,
 ) -> dict[str, Any]:
+    """Estado atual (sem tombstones), paginado por `seq` (§6.7). Crescente: `seq > after`, `next` = maior
+    `seq` devolvido (vazio → `after`). `desc` (desde 1.22.0): decrescente, `seq < before` (None = sem
+    teto), `next` = menor `seq` devolvido (vazio → `before`, ou 0 sem `before`) e o resultado com
+    `order: 'desc'`. Mesmo orçamento de página nas duas ordens (o primeiro registro sempre vem)."""
     limit = min(PULL_DEFAULT if limit is None else limit, PULL_MAX)
-    if limit < 1 or after < 0:
+    if limit < 1 or after < 0 or (before is not None and before < 0):
         raise ApiError("invalid_request")
-    where = "user_id = :u AND NOT deleted AND seq > :a"
-    params: dict[str, Any] = {"u": user_id, "a": after, "l": limit + 1}
+    where = "user_id = :u AND NOT deleted"
+    params: dict[str, Any] = {"u": user_id, "l": limit + 1}
+    if desc:
+        if before is not None:
+            where += " AND seq < :b"
+            params["b"] = before
+    else:
+        where += " AND seq > :a"
+        params["a"] = after
     if rtype is not None:
         where += " AND type = :t"
         params["t"] = rtype
     if scope is not None:
         where += " AND scope_id = :s"
         params["s"] = scope
+    order = "seq DESC" if desc else "seq"
     conn = await _repeatable(engine)
     try:
         head = int((await fetchone(conn, "SELECT seq FROM users WHERE id = :u", {"u": user_id})).seq)  # type: ignore[union-attr]
-        rows = await fetchall(conn, f"SELECT {META_COLS} FROM records WHERE {where} ORDER BY seq LIMIT :l", params)
+        rows = await fetchall(conn, f"SELECT {META_COLS} FROM records WHERE {where} ORDER BY {order} LIMIT :l", params)
         page, has_more = _budget(rows, limit, payload)
         out = await _changes(conn, user_id, page, payload)
     finally:
         await conn.close()
+    if desc:
+        nxt = out[-1]["seq"] if out else (before if before is not None else 0)
+        return {"records": out, "next": nxt, "has_more": has_more, "head": head, "order": "desc"}
     nxt = out[-1]["seq"] if out else after
     return {"records": out, "next": nxt, "has_more": has_more, "head": head}
 

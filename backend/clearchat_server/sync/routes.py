@@ -108,7 +108,9 @@ async def sync_push(
 async def list_records(
     type: str | None = Query(None),
     scope: str | None = Query(None),
-    after: int = Query(0),
+    after: int | None = Query(None),
+    before: int | None = Query(None),
+    order: str | None = Query(None),
     limit: int | None = Query(None),
     payload: str | None = Query(None),
     p: Principal = Depends(current_principal),
@@ -118,7 +120,25 @@ async def list_records(
         raise ApiError("invalid_request", details={"field": "type"})
     if scope is not None and not RECORD_ID_RE.match(scope):
         raise ApiError("invalid_request", details={"field": "scope"})
-    return await records.list_records(ctx.engine, p.user_id, type, scope, after, limit, payload_flag(payload))
+    # `order=desc&before=` desde 1.22.0; `order=asc` (ou ausente) = a forma antiga, sem `order` no resultado
+    if order is not None and order not in ("asc", "desc"):
+        raise ApiError("invalid_request", details={"field": "order"})
+    desc = order == "desc"
+    if desc and after is not None:
+        raise ApiError("invalid_request", details={"field": "after"})
+    if not desc and before is not None:
+        raise ApiError("invalid_request", details={"field": "before"})
+    return await records.list_records(
+        ctx.engine,
+        p.user_id,
+        type,
+        scope,
+        0 if after is None else after,
+        limit,
+        payload_flag(payload),
+        desc=desc,
+        before=before,
+    )
 
 
 @router.post("/records/fetch")
