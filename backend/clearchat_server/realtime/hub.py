@@ -11,11 +11,14 @@ import logging
 import time
 import uuid
 from collections import deque
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from fastapi import WebSocket
 
 from ..util import json_dumps
+
+if TYPE_CHECKING:
+    from .presence import PresenceState
 
 log = logging.getLogger("clearchat.ws")
 
@@ -45,10 +48,14 @@ class Conn:
         # chat_id → instantes dos últimos stream.event aceitos (janela de 1 s); só chats que esta conexão
         # hospeda, com teto de chaves (coordinator.STREAM_MAX_CHATS), e vai embora com a conexão
         self.stream_rate: dict[str, deque[float]] = {}
-        # capacidades opcionais aceitas no hello (§10.3; hoje só "live_chats") e limites de taxa dos
+        # capacidades opcionais aceitas no hello (§10.3; "live_chats" e "presence") e limites de taxa dos
         # frames live.* (§17.3), em memória, por conexão
         self.caps: set[str] = set()
         self.live_rate: dict[str, deque[float]] = {}
+        # presença do dispositivo (§24): último estado aceito (None = nunca mandou) e instantes dos últimos
+        # presence.update (janela de 1 min); só em memória e vão embora com a conexão (presence.py)
+        self.presence: PresenceState | None = None
+        self.presence_rate: deque[float] = deque()
         self.last_frame_at = time.monotonic()
         self.closed = False
         self.revoked = False

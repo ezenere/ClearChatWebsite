@@ -25,6 +25,7 @@ from ..util import client_ip, iso, utcnow
 from .coordinator import access_error, revoked_reason
 from .hub import Conn
 from .live import LIVE_CAP
+from .presence import PRESENCE_CAP
 
 log = logging.getLogger("clearchat.ws")
 
@@ -118,6 +119,8 @@ INLINE: dict[str, Handler] = {
     # só memória; o ack entra na fila de envio na ordem dos eventos live.* (§23.4)
     "live.list": lambda ctx, c, d: ctx.coordinator.live.list_chats(c, d),
     "live.refresh": lambda ctx, c, d: ctx.coordinator.live.refresh(c, d),
+    # presença (§24): só memória; o ack sai na ordem dos eventos presence da própria conexão
+    "presence.update": lambda ctx, c, d: ctx.coordinator.presence.update(c, d),
 }
 
 
@@ -232,8 +235,12 @@ async def ws_endpoint(ws: WebSocket) -> None:
     c = Conn(ws, p.user_id, p.device_id, p.device_name, p.platform, p.client, p.can_host)
     # capacidades opcionais (§10.3): só as que o servidor entende e tem ligadas; o resto é ignorado
     caps = hello.get("caps")
-    if isinstance(caps, list) and ctx.settings.live_chats_enabled and LIVE_CAP in caps[:64]:
-        c.caps.add(LIVE_CAP)
+    if isinstance(caps, list):
+        offered = caps[:64]
+        if ctx.settings.live_chats_enabled and LIVE_CAP in offered:
+            c.caps.add(LIVE_CAP)
+        if PRESENCE_CAP in offered:
+            c.caps.add(PRESENCE_CAP)
     old = ctx.hub.register(c)
     if old is not None:
         old.close(CLOSE_SUPERSEDED, "superseded")
@@ -263,23 +270,25 @@ async def ws_endpoint(ws: WebSocket) -> None:
                 {"d": p.device_id, "ip": ip},
             )
         assert user is not None
-        c.send_front(
-            {
-                "t": "welcome",
-                "re": hello.get("id"),
-                "protocol": PROTOCOL_MAJOR,
-                "user_id": str(p.user_id),
-                "device_id": str(p.device_id),
-                "head": int(user.seq),
-                "server_time": iso(utcnow()),
-                "chat_states": [serialize(r, ctx.hub.is_online) for r in states],
-                "state_cursor": int(user.state_seq),
-                "resumed_windows": resumed,
-                "lost_windows": lost,
-                "keys_rev": int(user.keys_rev),
-                "caps": sorted(c.caps),
-            }
-        )
+        welcome: dict[str, Any] = {
+            "t": "welcome",
+            "re": hello.get("id"),
+            "protocol": PROTOCOL_MAJOR,
+            "user_id": str(p.user_id),
+            "device_id": str(p.device_id),
+            "head": int(user.seq),
+            "server_time": iso(utcnow()),
+            "chat_states": [serialize(r, ctx.hub.is_online) for r in states],
+            "state_cursor": int(user.state_seq),
+            "resumed_windows": resumed,
+            "lost_windows": lost,
+            "keys_rev": int(user.keys_rev),
+            "caps": sorted(c.caps),
+        }
+        if PRESENCE_CAP in c.caps:
+            # estado dos outros aparelhos (§24.3); sem await até o envio, então já vale quando o app o lê
+            welcome["presence"] = ctx.coordinator.presence.snapshot(c)
+        c.send_front(welcome)
         c.start()
         # host com vínculos ao vivo de antes da queda: sai da tolerância e tem o prazo para reanunciar
         ctx.coordinator.live.on_welcome(c)

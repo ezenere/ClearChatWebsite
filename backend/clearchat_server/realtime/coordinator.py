@@ -37,6 +37,7 @@ from ..sync.envelope import parse_envelope
 from ..util import RECORD_ID_RE, iso, utcnow
 from .hub import Conn, Hub
 from .live import LIVE_ONLY_KINDS, LiveRegistry
+from .presence import PresenceRegistry
 
 if TYPE_CHECKING:
     from ..push.service import PushService
@@ -192,6 +193,8 @@ class Coordinator:
         self.push: PushService | None = None
         # chats só ao vivo (§23): vínculos em memória, consultados antes de chat_states
         self.live = LiveRegistry(engine, hub, settings, lambda: self.push)
+        # presença dos aparelhos (§24): estado em cada conexão, repassado às outras do usuário
+        self.presence = PresenceRegistry(hub)
 
     # ------------------------------------------------------------------ utilidades
     def broadcast_state(self, user_id: uuid.UUID, state: dict[str, Any]) -> None:
@@ -793,6 +796,7 @@ class Coordinator:
             if pc.host == c.device_id and pc.user_id == c.user_id:
                 self._fail(key, "host_offline")
         self.live.on_disconnect(c)
+        self.presence.on_disconnect(c)
         grace = self.settings.host_drop_grace_s
         rows: list[Any] = []
         async with self.engine.begin() as conn:
