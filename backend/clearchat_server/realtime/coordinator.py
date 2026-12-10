@@ -70,6 +70,12 @@ COMMAND_KINDS = {
     "fs.read",
     # desde 1.15.0: parar um agendamento do chat no host (sem janela; o resultado volta como os outros)
     "schedule.stop",
+    # desde 1.28.0: ambiente do host para as configurações de um chat remoto (só leitura, sem janela —
+    # o ambiente, a lista de modelos de um provedor, as pastas para escolher a raiz) e a troca da raiz
+    "host.env",
+    "models.list",
+    "fs.dirs",
+    "chat.root",
     # desde 1.8.0: só chats com vínculo ao vivo (§23.5, §23.7) — histórico sob demanda, renomear/editar,
     # anexos em pedaços pelo host (nada vira blob)
     *LIVE_ONLY_KINDS,

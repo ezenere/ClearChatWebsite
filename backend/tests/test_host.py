@@ -232,6 +232,36 @@ async def test_remote_fs_commands_relay(srv):
     await ca.no_event("remote.command")
 
 
+async def test_remote_host_env_commands_relay(srv):
+    # protocolo 1.28.0 (§8.6, "Ambiente do host"): host.env / models.list / fs.dirs / chat.root passam
+    # sem janela, com o agente parado ou não; um resultado grande (lista de modelos) cabe no teto;
+    # kinds parecidos continuam recusados
+    a, b, ca, cb = await setup(srv)
+    await ca.ack("host.begin", chat_id="c1", epoch=None, purpose="run")
+    await ca.ack("host.end", chat_id="c1", epoch=1)
+    for kind in ("host.env", "models.list", "fs.dirs", "chat.root"):
+        e = env()
+        cid = f"env-{kind}"
+        r = await cb.ack("remote.send", chat_id="c1", cmd_id=cid, kind=kind, env=e)
+        assert r["status"] == "delivered"
+        cmd = await ca.event("remote.command")
+        assert cmd["cmd_id"] == cid and cmd["kind"] == kind and cmd["env"] == e
+        assert cmd["from_device_id"] == b.device_id
+        res_env = env(650 * 1024 if kind == "models.list" else 2 * 1024)
+        await ca.ack("remote.result", chat_id="c1", cmd_id=cid, env=res_env)
+        res = await cb.event("remote.result")
+        assert res == {"t": "remote.result", "chat_id": "c1", "cmd_id": cid, "env": res_env}
+    # também com o host numa janela (não são comandos de conteúdo)
+    await ca.ack("host.begin", chat_id="c1", epoch=1, purpose="run")
+    r = await cb.ack("remote.send", chat_id="c1", cmd_id="env-busy", kind="host.env", env=env())
+    assert r["status"] == "delivered"
+    assert (await ca.event("remote.command"))["kind"] == "host.env"
+    await cb.no_event("remote.failed")
+    for kind in ("host", "host.env ", "HOST.ENV", "models", "fs.dir", "chat.cwd"):
+        err = await cb.err("remote.send", chat_id="c1", cmd_id="x", kind=kind, env=env())
+        assert err["code"] == "invalid_request" and (err.get("details") or {}).get("field") == "kind"
+
+
 async def test_remote_command_timeout(srv):
     a, b, ca, cb = await setup(srv)
     await ca.ack("host.begin", chat_id="c1", epoch=None, purpose="run")
